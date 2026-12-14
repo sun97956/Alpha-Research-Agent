@@ -42,7 +42,9 @@
 - [x] Add reusable private/shared memory storage and BM25 lexical retrieval.
 - [x] Integrate memory retrieval and evidence-linked writes into the research loop.
 - [x] Add an OpenCode ResultAnalyst adapter and tests for evidence-linked memory output.
-- [ ] Add automatic factor lifecycle promotion and export of a frozen discovered pool.
+- [x] Add deterministic factor lifecycle states with post-birth OOS evidence, persistence, and ACTIVE-only frozen-pool export.
+- [x] Initialize accepted, evaluated candidates as PROVISIONAL in the research ledger.
+- [ ] Wire real OOS evaluation blocks into lifecycle updates and run full lifecycle integration.
 - [ ] Run a live fixed-budget single-agent baseline with actual model calls and full-data evaluation.
 
 **Exit criterion:** every candidate has a pre-test hypothesis, review outcome, deterministic result, and follow-up record.

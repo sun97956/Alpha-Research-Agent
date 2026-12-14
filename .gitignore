@@ -57,3 +57,6 @@ build/
 # Local OpenCode provider/project configuration (keep tracked role profiles)
 /.opencode/opencode.json
 /.opencode/opencode.jsonc
+
+# Local factor lifecycle record registry
+/lifecycles/

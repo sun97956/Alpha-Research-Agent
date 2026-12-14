@@ -240,6 +240,81 @@ class OpenCodeFactorBuilder:
         return candidates
 
 
+    def revise(
+        self,
+        hypothesis: HypothesisCard,
+        candidate: FactorCandidate,
+        decision: ReviewDecision,
+        researcher_id: str,
+    ) -> FactorCandidate:
+        """Revise one candidate using actionable reviewer feedback."""
+        if decision.candidate_id != candidate.candidate_id:
+            raise ValueError("review decision does not belong to candidate")
+        if decision.status != "revise" or not decision.required_changes:
+            raise ValueError("revision requires a revise decision with required_changes")
+        payload = {
+            "hypothesis": asdict(hypothesis),
+            "candidate": asdict(candidate),
+            "review_decision": asdict(decision),
+            "researcher_id": researcher_id,
+            "formula_language": {
+                "fields": list(formula_engine.FIELDS),
+                "allowed_operator_signatures": {
+                    name: str(inspect.signature(function))
+                    for name, function in sorted(formula_engine.OPS.items())
+                    if name not in {"rank_sector", "sector_mean"}
+                },
+                "operator_limit": 15,
+                "rolling_window_limit": 252,
+                "static_sector_operators_enabled": False,
+            },
+            "requirements": [
+                "Address every actionable required_change.",
+                "Preserve the original economic hypothesis and expected direction.",
+                "Preserve candidate_id, hypothesis_id, and researcher_id.",
+                "Return a complete revised formula, not a patch.",
+                "Do not claim empirical performance or invent backtest results.",
+                "Use only approved fields and operators; do not use future data.",
+            ],
+        }
+        data = _run_json(
+            self.cli,
+            self.agent,
+            payload,
+            (
+                "You are revising a quantitative factor candidate after skeptical review. "
+                "Make the smallest principled change that addresses the review. Do not "
+                "change the research hypothesis to justify the formula. Return one JSON "
+                "object with formula, parent_factor_ids, method_tags, rationale, and "
+                "expected_direction."
+            ),
+        )
+        if not isinstance(data, dict):
+            raise ValueError("factor revision response must be a JSON object")
+        direction = _signed_direction(
+            data.get("expected_direction", candidate.expected_direction),
+            "expected_direction",
+        )
+        if direction != candidate.expected_direction:
+            raise ValueError("revision changed the predeclared expected direction")
+        return FactorCandidate(
+            candidate_id=candidate.candidate_id,
+            hypothesis_id=candidate.hypothesis_id,
+            researcher_id=researcher_id,
+            formula=_string(data.get("formula"), "formula"),
+            parent_factor_ids=_string_tuple(
+                data.get("parent_factor_ids", list(candidate.parent_factor_ids)),
+                "parent_factor_ids",
+            ),
+            method_tags=_string_tuple(
+                data.get("method_tags", list(candidate.method_tags)),
+                "method_tags",
+            ),
+            expected_direction=direction,
+            rationale=_string(data.get("rationale"), "rationale"),
+        )
+
+
 class OpenCodeReviewer:
     """Review a candidate before any numerical evaluation is run."""
 

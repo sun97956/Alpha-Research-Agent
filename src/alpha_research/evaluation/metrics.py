@@ -20,6 +20,7 @@ class EvaluationSummary:
     mean_rank_ic: float | None
     rank_ic_std: float | None
     icir: float | None
+    directional_icir: float | None
     hac_tstat: float | None
     hac_lags: int
     positive_ic_day_rate: float | None
@@ -188,6 +189,7 @@ def evaluate_factor(
         mean_rank_ic=mean_ic,
         rank_ic_std=std_ic,
         icir=icir,
+        directional_icir=(icir * expected_direction) if icir is not None else None,
         hac_tstat=newey_west_mean_tstat(ic, max_lags=hac_lags),
         hac_lags=hac_lags,
         positive_ic_day_rate=positive_rate,

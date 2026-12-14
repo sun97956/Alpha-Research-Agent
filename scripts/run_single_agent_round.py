@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 from dataclasses import asdict
+from datetime import UTC, datetime
 from pathlib import Path
 
 from alpha_research.agents import (
@@ -82,6 +83,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--timeout-seconds", type=int, default=300)
     parser.add_argument("--artifact-root", default="experiments")
     parser.add_argument("--memory-root", default="memory")
+    parser.add_argument("--lifecycle-root", default="lifecycles")
     parser.add_argument("--memory-limit", type=int, default=8)
     parser.add_argument(
         "--share-analyst-memory",
@@ -97,15 +99,23 @@ def main() -> int:
         raise ValueError("--horizon must be positive")
 
     project_dir = Path(args.project_dir).resolve()
+    chosen_round_id = args.round_id or (
+        "single-agent-" + datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+    )
+    data_as_of = args.data_as_of or args.load_end
+    if datetime.fromisoformat(data_as_of).date() > datetime.fromisoformat(
+        args.load_end
+    ).date():
+        raise ValueError("--data-as-of cannot be later than --load-end")
     target_definition = (
         f"close(t+{args.horizon + 1}) / close(t+1) - 1 "
         f"({args.horizon}-trading-day forward return)"
     )
     task = ResearchTask(
-        task_id=args.round_id or "single-agent-task",
+        task_id=f"{chosen_round_id}-task",
         research_question=args.question,
         scope=tuple(args.scope),
-        data_as_of=args.data_as_of or args.load_end,
+        data_as_of=data_as_of,
         budget_id=args.budget_id,
         target_definition=target_definition,
         context_refs=("v1-point-in-time-market-panel",),
@@ -147,6 +157,7 @@ def main() -> int:
             max_evaluations=args.max_evaluations,
         ),
         formula_constraints=constraints,
+        lifecycle_root=args.lifecycle_root,
     )
     memory_store = MemoryStore(args.memory_root)
     seed_factors = load_seed_catalog(args.seed_pool, active_only=True)
@@ -174,12 +185,13 @@ def main() -> int:
         ),
         memory_store=memory_store,
         memory_limit=args.memory_limit,
-        round_id=args.round_id,
+        round_id=chosen_round_id,
         existing_formulas=[factor.formula for factor in seed_factors],
     )
     print(json.dumps(asdict(result), ensure_ascii=False, indent=2))
     print(f"Seed factors loaded: {len(seed_factors)} from {Path(args.seed_pool).resolve()}")
     print(f"Round ledger: {result.ledger_path}")
+    print(f"Lifecycle records: {Path(args.lifecycle_root).resolve()}")
     return 0
 
 

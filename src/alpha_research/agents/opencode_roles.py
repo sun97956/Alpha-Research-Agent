@@ -11,6 +11,7 @@ from dataclasses import asdict
 from typing import Any
 
 from alpha_research.agents.opencode_cli import OpenCodeCLI, parse_json_response
+from alpha_research.factor.catalog import SeedFactor, seed_catalog_to_prompt
 from alpha_research.core.schemas import (
     FactorCandidate,
     HypothesisCard,
@@ -66,12 +67,14 @@ class OpenCodeResearcher:
         cli: OpenCodeCLI,
         agent: str = "quant-researcher",
         max_hypotheses: int = 4,
+        seed_factors: Sequence[SeedFactor] = (),
     ) -> None:
         if max_hypotheses < 1:
             raise ValueError("max_hypotheses must be positive")
         self.cli = cli
         self.agent = agent
         self.max_hypotheses = max_hypotheses
+        self.seed_factors = tuple(seed_factors)
 
     def propose(
         self,
@@ -81,6 +84,7 @@ class OpenCodeResearcher:
         payload = {
             "task": asdict(task),
             "relevant_memory": [asdict(item) for item in relevant_memory],
+            "seed_factor_catalog": seed_catalog_to_prompt(self.seed_factors),
             "hypothesis_budget": self.max_hypotheses,
             "required_fields": [
                 "title",

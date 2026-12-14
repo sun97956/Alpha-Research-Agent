@@ -11,8 +11,8 @@ from alpha_research.core.protocols import (
     DeterministicEvaluator,
     FactorBuilder,
     Researcher,
-    Reviewer,
     ResultAnalyst,
+    Reviewer,
 )
 from alpha_research.core.schemas import (
     FactorCandidate,

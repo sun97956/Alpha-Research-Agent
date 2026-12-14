@@ -144,3 +144,12 @@ The repository now contains:
 The ResearchLoop currently runs sequentially. A single Python object can implement both Researcher and FactorBuilder during the MVP. Reviewer decisions are recorded as accept/revise/reject; only accepted candidates enter evaluation. Revision retries, LLM runtime integration, memory retrieval, and concurrent multi-agent scheduling remain future work.
 
 The optional analyst interface can return evidence-linked memory entries, but there is not yet a reusable memory store or retrieval policy. Do not describe this as a completed memory architecture.
+
+
+## 8. Memory implementation boundary
+
+The first memory implementation stores private and shared entries in separate append-only JSONL files. A researcher receives only its own private entries plus shared entries. Retrieval uses deterministic BM25 lexical ranking over memory content and evidence references.
+
+The optional ResultAnalyst protocol can return an evidence-linked ResearchMemoryEntry. The research loop checks private ownership and requires the current round ID in source_experiment_ids before persisting it.
+
+This provides storage, isolation, and reproducible lexical retrieval. It is not yet semantic vector search, automatic summarization, memory consolidation, or learned memory ranking.

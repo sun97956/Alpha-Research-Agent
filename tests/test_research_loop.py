@@ -20,7 +20,7 @@ class StubResearcher:
                 title="Short-term reversal after abnormal selling",
                 economic_mechanism="Temporary selling pressure may reverse.",
                 expected_direction=1,
-                target_definition="Forward 20-trading-day return",
+                target_definition=task.target_definition,
                 falsification_criteria=("The effect is absent in the next validation block.",),
                 novelty_claim="Condition reversal on unusually high trading activity.",
             )
@@ -307,3 +307,68 @@ def test_failed_evaluation_consumes_evaluation_attempt_budget(tmp_path):
     assert result.evaluation_attempt_count == 1
     assert result.evaluated_count == 0
     assert result.evaluation_failure_count == 1
+
+
+
+def test_hypothesis_cannot_change_research_task_target(tmp_path):
+    class WrongTargetResearcher:
+        def propose(self, task, relevant_memory):
+            hypothesis = StubResearcher().propose(task, relevant_memory)[0]
+            return [
+                HypothesisCard(
+                    hypothesis_id=hypothesis.hypothesis_id,
+                    task_id=hypothesis.task_id,
+                    title=hypothesis.title,
+                    economic_mechanism=hypothesis.economic_mechanism,
+                    expected_direction=hypothesis.expected_direction,
+                    target_definition="close(t+6) / close(t+1) - 1",
+                    falsification_criteria=hypothesis.falsification_criteria,
+                    novelty_claim=hypothesis.novelty_claim,
+                )
+            ]
+
+    loop = ResearchLoop(artifact_root=tmp_path)
+    try:
+        loop.run_round(
+            task=make_task(),
+            researcher_id="researcher-a",
+            researcher=WrongTargetResearcher(),
+            factor_builder=StubFactorBuilder(),
+            reviewer=AcceptReviewer(),
+            evaluator=CountingEvaluator(),
+            round_id="round-wrong-target",
+        )
+    except ValueError as exc:
+        assert "changes the task target definition" in str(exc)
+    else:
+        raise AssertionError("hypothesis target mismatch must be rejected")
+
+
+def test_candidate_cannot_change_hypothesis_expected_direction(tmp_path):
+    class WrongDirectionBuilder:
+        def construct(self, hypothesis, researcher_id):
+            return [
+                FactorCandidate(
+                    candidate_id="C-WRONG-DIR",
+                    hypothesis_id=hypothesis.hypothesis_id,
+                    researcher_id=researcher_id,
+                    formula="rank(close)",
+                    expected_direction=-hypothesis.expected_direction,
+                )
+            ]
+
+    loop = ResearchLoop(artifact_root=tmp_path)
+    try:
+        loop.run_round(
+            task=make_task(),
+            researcher_id="researcher-a",
+            researcher=StubResearcher(),
+            factor_builder=WrongDirectionBuilder(),
+            reviewer=AcceptReviewer(),
+            evaluator=CountingEvaluator(),
+            round_id="round-wrong-direction",
+        )
+    except ValueError as exc:
+        assert "changes its hypothesis direction" in str(exc)
+    else:
+        raise AssertionError("candidate direction mismatch must be rejected")

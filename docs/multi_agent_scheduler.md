@@ -34,13 +34,34 @@ remainder is assigned in profile order. The total allocated budget therefore
 equals the requested total exactly. At least one candidate slot is required
 per scheduled researcher; evaluation budget may be zero.
 
-## Current limitation
+## Execution and diagnostics
 
-This is the deterministic planning layer only. It does not yet invoke
-`ResearchLoop`, freeze shared-memory snapshots, defer shared-memory writes
-until all independent proposals are complete, or aggregate experiment results.
-Those are the next integration steps. Until then, do not describe Group D as a
-completed or experimentally validated multi-agent system.
+The manager now executes one bounded `ResearchLoop` per researcher. Researchers
+are currently run sequentially, with a shared immutable memory snapshot and
+researcher-specific private memory. New memory entries are persisted only after
+all researcher loops complete.
+
+Each round reports:
+
+- **Assigned scope coverage:** requested research directions assigned to a
+  researcher.
+- **Hypothesis-covered scope coverage:** directions whose researcher produced
+  at least one hypothesis. This is not a measure of hypothesis quality.
+- **Formula duplicates:** candidate formulas canonicalized by Python AST, which
+  ignores whitespace differences but does not prove mathematical equivalence.
+- **Cross-researcher duplicates:** canonical formulas proposed by more than one
+  researcher.
+- **Budget utilization:** generated candidates / allocated candidate budget and
+  evaluation attempts / allocated evaluation budget, both overall and per
+  researcher.
+
+These are process diagnostics, not evidence that the multi-agent system
+improves predictive performance. Formula duplication is a syntactic proxy;
+semantic equivalence requires a stronger formula normalization or evaluation.
+
+The current implementation is sequential and stub-tested in CI. A live
+OpenCode/provider run and full-data integration have not yet been verified.
+Group D should therefore not be described as experimentally validated.
 
 ## Run the model-backed entry point
 

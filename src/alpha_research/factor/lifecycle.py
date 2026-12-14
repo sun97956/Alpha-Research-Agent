@@ -35,21 +35,29 @@ class OOSObservation:
     trading_days: int
 
     def __post_init__(self) -> None:
-        if not self.period_id.strip():
+        if not isinstance(self.period_id, str) or not self.period_id.strip():
             raise ValueError("period_id must be non-empty")
         start, end = _period(self.period_start), _period(self.period_end)
         if end < start:
             raise ValueError("period_end must not precede period_start")
         for name in ("mean_rank_ic", "hac_t_stat", "positive_day_ratio", "coverage"):
             value = getattr(self, name)
-            if not isinstance(value, (int, float)):
-                raise ValueError(f"{name} must be numeric")
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(value)
+            ):
+                raise ValueError(f"{name} must be a finite numeric value")
         if not 0 <= self.positive_day_ratio <= 1:
             raise ValueError("positive_day_ratio must be in [0, 1]")
         if not 0 <= self.coverage <= 1:
             raise ValueError("coverage must be in [0, 1]")
-        if self.trading_days <= 0:
-            raise ValueError("trading_days must be positive")
+        if (
+            isinstance(self.trading_days, bool)
+            or not isinstance(self.trading_days, int)
+            or self.trading_days <= 0
+        ):
+            raise ValueError("trading_days must be a positive integer")
 
 
 @dataclass(frozen=True)
@@ -64,8 +72,15 @@ class FactorLifecycleRecord:
     updated_at: str = field(\n        default_factory=lambda: datetime.now(UTC).isoformat()\n    )
 
     def __post_init__(self) -> None:
-        if not self.factor_id.strip() or not self.formula.strip():
-            raise ValueError("factor_id and formula must be non-empty")
+        if (
+            not isinstance(self.factor_id, str)
+            or not self.factor_id.strip()
+            or not isinstance(self.formula, str)
+            or not self.formula.strip()
+            or not isinstance(self.born_at, str)
+            or not self.born_at.strip()
+        ):
+            raise ValueError("factor_id, formula, and born_at must be non-empty strings")
         _period(self.birth_period_end)
         if self.status not in ("PROVISIONAL", "ACTIVE", "WATCH", "QUARANTINE", "RETIRED"):
             raise ValueError(f"unsupported lifecycle status: {self.status}")
@@ -89,6 +104,18 @@ class LifecyclePolicy:
             raise ValueError("min_coverage must be in [0, 1]")
         if not 0 <= self.activation_positive_ratio <= 1:
             raise ValueError("activation_positive_ratio must be in [0, 1]")
+        if self.activation_hac_t_min < 0:
+            raise ValueError("activation_hac_t_min cannot be negative")
+        if (
+            self.quarantine_consecutive_negative_periods < 1
+            or self.retire_consecutive_negative_periods
+            < self.quarantine_consecutive_negative_periods
+            or self.recovery_positive_periods < 1
+        ):
+            raise ValueError(
+                "negative-period thresholds must be positive and retirement "
+                "cannot precede quarantine"
+            )
 
 
 def _qualified(obs: OOSObservation, policy: LifecyclePolicy) -> bool:
@@ -105,7 +132,7 @@ def _transition(\n    record: FactorLifecycleRecord,\n    status: LifecycleStatu
         "from": record.status,
         "to": status,
         "reason": reason,
-        "at": datetime.now(timezone.utc).isoformat(),
+        "at": datetime.now(UTC).isoformat(),
     }
     return FactorLifecycleRecord(
         factor_id=record.factor_id,
@@ -125,6 +152,8 @@ def apply_oos_observation(
 ) -> FactorLifecycleRecord:
     """Append one valid post-birth OOS block and derive the next lifecycle state."""
     policy = policy or LifecyclePolicy()
+    if record.status == "RETIRED":
+        raise ValueError("RETIRED is terminal; no further lifecycle updates are accepted")
     if observation.period_id in {item.period_id for item in record.observations}:
         raise ValueError(f"duplicate OOS period_id: {observation.period_id}")
     if _period(observation.period_start) <= _period(record.birth_period_end):
@@ -236,3 +265,13 @@ def export_frozen_pool(records: list[FactorLifecycleRecord], output_path: str | 
         encoding="utf-8",
     )
     return destination
+
+
+
+def lifecycle_record_path(root: str | Path, factor_id: str) -> Path:
+    """Return a deterministic, filesystem-safe path for one factor lifecycle record."""
+    if not isinstance(factor_id, str) or not factor_id.strip():
+        raise ValueError("factor_id must be a non-empty string")
+    slug = re.sub(r"[^A-Za-z0-9_.-]+", "_", factor_id).strip("._-") or "factor"
+    digest = hashlib.sha256(factor_id.encode("utf-8")).hexdigest()[:12]
+    return Path(root) / f"{slug[:80]}-{digest}.json"

@@ -54,7 +54,7 @@
 - [ ] Implement role-specific research contexts.
 - [ ] Isolate private memory during independent proposal generation.
 - [ ] Add shared memory only at a defined stage.
-- [ ] Add manager scheduling and budget enforcement across researchers.
+- [x] Add deterministic manager scheduling with non-overlapping scope assignment and balanced candidate/evaluation budgets.\n- [ ] Execute scheduled researchers through independent ResearchLoop runs.
 - [ ] Record exact context visibility and agent lineage.
 - [ ] Compare independent submissions before and after collaboration.
 

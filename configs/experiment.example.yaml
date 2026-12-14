@@ -30,6 +30,18 @@ time_split:
     start: "2017-01-03"
     end: "2019-11-29"
     data_as_of: "2019-12-31"
+  model_tuning:
+    train:
+      start: "2000-01-03"
+      end: "2012-11-30"
+    validation:
+      start: "2013-01-02"
+      end: "2016-11-30"
+    final_train:
+      start: "2000-01-03"
+      end: "2019-11-29"
+      data_as_of: "2019-12-31"
+    purge_trading_days: 21
   exploratory_test:
     start: "2020-01-02"
     end: "2026-08-31"

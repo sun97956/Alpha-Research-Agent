@@ -146,12 +146,14 @@ class OpenCodeFactorBuilder:
         cli: OpenCodeCLI,
         agent: str = "factor-builder",
         max_candidates_per_hypothesis: int = 3,
+        seed_factors: Sequence[SeedFactor] = (),
     ) -> None:
         if max_candidates_per_hypothesis < 1:
             raise ValueError("max_candidates_per_hypothesis must be positive")
         self.cli = cli
         self.agent = agent
         self.max_candidates_per_hypothesis = max_candidates_per_hypothesis
+        self.seed_factors = tuple(seed_factors)
 
     def construct(
         self,
@@ -161,6 +163,7 @@ class OpenCodeFactorBuilder:
         payload = {
             "hypothesis": asdict(hypothesis),
             "researcher_id": researcher_id,
+            "seed_factor_catalog": seed_catalog_to_prompt(self.seed_factors),
             "candidate_budget": self.max_candidates_per_hypothesis,
             "formula_language": {
                 "fields": [
@@ -195,6 +198,7 @@ class OpenCodeFactorBuilder:
         if len(records) > self.max_candidates_per_hypothesis:
             raise ValueError("factor builder exceeded max_candidates_per_hypothesis")
         candidates: list[FactorCandidate] = []
+        known_parent_ids = {factor.factor_id for factor in self.seed_factors}
         for index, item in enumerate(records, start=1):
             direction = _signed_direction(
                 item.get("expected_direction", hypothesis.expected_direction),
@@ -204,15 +208,22 @@ class OpenCodeFactorBuilder:
                 raise ValueError(
                     "candidate expected_direction must match its predeclared hypothesis"
                 )
+            parent_factor_ids = _string_tuple(
+                item.get("parent_factor_ids", []), "parent_factor_ids"
+            )
+            if known_parent_ids and any(
+                parent_id not in known_parent_ids for parent_id in parent_factor_ids
+            ):
+                raise ValueError(
+                    "candidate references a parent factor outside the supplied seed catalog"
+                )
             candidates.append(
                 FactorCandidate(
                     candidate_id=f"{hypothesis.hypothesis_id}-C{index:02d}",
                     hypothesis_id=hypothesis.hypothesis_id,
                     researcher_id=researcher_id,
                     formula=_string(item.get("formula"), "formula"),
-                    parent_factor_ids=_string_tuple(
-                        item.get("parent_factor_ids", []), "parent_factor_ids"
-                    ),
+                    parent_factor_ids=parent_factor_ids,
                     method_tags=_string_tuple(item.get("method_tags", []), "method_tags"),
                     expected_direction=hypothesis.expected_direction,
                     rationale=_string(item.get("rationale"), "rationale"),

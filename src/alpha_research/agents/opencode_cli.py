@@ -30,6 +30,10 @@ class OpenCodeProtocolError(OpenCodeError):
     """The CLI output did not match the expected JSONL event protocol."""
 
 
+class OpenCodeBudgetExceededError(OpenCodeError):
+    """The configured maximum number of model invocations was exhausted."""
+
+
 @dataclass(frozen=True)
 class OpenCodeToolCall:
     tool: str
@@ -111,11 +115,14 @@ class OpenCodeCLI:
         max_output_bytes: int = 2_000_000,
         archived: bool = True,
         runner: ProcessRunner | None = None,
+        max_calls: int | None = None,
     ) -> None:
         if timeout_seconds < 1:
             raise ValueError("timeout_seconds must be positive")
         if max_output_bytes < 1:
             raise ValueError("max_output_bytes must be positive")
+        if max_calls is not None and max_calls < 1:
+            raise ValueError("max_calls must be positive when provided")
         self.executable = executable
         self.model = model
         self.cwd = Path(cwd).resolve() if cwd is not None else None
@@ -123,6 +130,8 @@ class OpenCodeCLI:
         self.max_output_bytes = max_output_bytes
         self.archived = archived
         self._runner = runner or subprocess.run
+        self.max_calls = max_calls
+        self.call_count = 0
         self.last_result: OpenCodeRunResult | None = None
 
     def build_command(
@@ -153,6 +162,11 @@ class OpenCodeCLI:
     ) -> OpenCodeRunResult:
         command = self.build_command(prompt=prompt, agent=agent, model=model)
         self.last_result = None
+        if self.max_calls is not None and self.call_count >= self.max_calls:
+            raise OpenCodeBudgetExceededError(
+                f"model invocation budget exhausted ({self.call_count}/{self.max_calls})"
+            )
+        self.call_count += 1
         child_env = os.environ.copy()
         if env:
             child_env.update({str(key): str(value) for key, value in env.items()})

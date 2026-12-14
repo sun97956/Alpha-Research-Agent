@@ -78,7 +78,7 @@ Suggested states:
 - `QUARANTINE`: temporarily excluded pending diagnosis;
 - `RETIRED`: accumulated evidence supports removal.
 
-Do not backfill pre-birth periods as if the factor had been selected then. Track evidence only from the factor's actual creation/activation date.
+For this retrospective experiment, `birth_period_end` is the frozen information cutoff (2015-12-31), while `born_at` records when the lifecycle record was actually initialized. The 2017–2019 blocks are historical holdout evidence after that cutoff; this emulates a point-in-time research protocol, but it is not a contemporaneous live factor birth. Do not backfill evidence from before the common cutoff.
 
 ## 7. Downstream LightGBM protocol
 

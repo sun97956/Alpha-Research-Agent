@@ -294,3 +294,79 @@ def test_abcd_runner_records_empty_researcher_pools_as_skipped(
     assert len(summary["runs"]) == 8
     assert sum(row["status"] == "completed" for row in summary["runs"]) == 2
     assert sum(row["status"] == "skipped" for row in summary["runs"]) == 6
+
+
+def test_abcd_runner_records_all_empty_groups_without_fabricating_metrics(
+    tmp_path, monkeypatch
+):
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    for name in run_abcd_experiment.REQUIRED_DATA_FILES:
+        (data_dir / name).write_bytes(b"synthetic-data")
+
+    pools = {}
+    for group in "ABCD":
+        path = tmp_path / f"{group}.json"
+        path.write_text(json.dumps({"因子": []}), encoding="utf-8")
+        pools[group] = path
+
+    monkeypatch.setattr(
+        run_abcd_experiment,
+        "load_evaluation_context",
+        lambda **kwargs: object(),
+    )
+    monkeypatch.setattr(run_abcd_experiment, "_git_commit", lambda root: "test-commit")
+
+    def unexpected_model_call(**kwargs):
+        raise AssertionError("LightGBM must not run when every group has an empty pool")
+
+    monkeypatch.setattr(
+        run_abcd_experiment,
+        "run_lightgbm_evaluation",
+        unexpected_model_call,
+    )
+
+    experiment_id = "unit-abcd-all-empty"
+    output_root = tmp_path / "results"
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "run_abcd_experiment.py",
+            "--data-dir",
+            str(data_dir),
+            "--pool-a",
+            str(pools["A"]),
+            "--pool-b",
+            str(pools["B"]),
+            "--pool-c",
+            str(pools["C"]),
+            "--pool-d",
+            str(pools["D"]),
+            "--experiment-id",
+            experiment_id,
+            "--output-root",
+            str(output_root),
+            "--evaluation-mode",
+            "both",
+        ],
+    )
+
+    assert run_abcd_experiment.main() == 0
+    experiment_dir = output_root / experiment_id
+    manifest = json.loads(
+        (experiment_dir / "experiment_manifest.json").read_text(encoding="utf-8")
+    )
+    summary = json.loads(
+        (experiment_dir / "comparison_summary.json").read_text(encoding="utf-8")
+    )
+
+    assert manifest["status"] == "completed_with_skips"
+    assert all(
+        manifest["groups"][group]["availability"] == "no_active_factors"
+        for group in "ABCD"
+    )
+    assert manifest["matched_comparison_status"] == "skipped"
+    assert manifest["completed_model_runs"] == []
+    assert len(manifest["skipped_model_runs"]) == 8
+    assert len(summary["runs"]) == 8
+    assert all(row["status"] == "skipped" for row in summary["runs"])

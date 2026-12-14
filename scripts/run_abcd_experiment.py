@@ -105,11 +105,6 @@ def _load_groups(args: argparse.Namespace) -> dict[str, tuple[SeedFactor, ...]]:
         if not path.is_file():
             raise FileNotFoundError(f"group {group} pool not found: {path}")
         factors = load_seed_catalog(path, active_only=True)
-        if not factors and group in ("A", "B"):
-            raise ValueError(
-                f"baseline group {group} has no active factors in {path}; "
-                "the A and B reference pools must be non-empty"
-            )
         groups[group] = factors
     return groups
 

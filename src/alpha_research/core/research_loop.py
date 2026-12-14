@@ -241,6 +241,7 @@ class ResearchLoop:
                         candidate,
                         decision,
                         metrics,
+                        chosen_round_id,
                     )
                     if memory_update is not None:
                         if chosen_round_id not in memory_update.source_experiment_ids:

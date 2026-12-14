@@ -204,7 +204,8 @@ class ResearchLoop:
 
             for candidate in candidates_to_review:
                 journal.append("candidate_registered", candidate)
-                decision = reviewer.review(candidate)
+                originating_hypothesis = hypothesis_by_id[candidate.hypothesis_id]
+                decision = reviewer.review(originating_hypothesis, candidate)
                 if decision.candidate_id != candidate.candidate_id:
                     raise ValueError("review decision candidate_id does not match candidate")
                 journal.append("review_decision", decision)
@@ -235,9 +236,8 @@ class ResearchLoop:
                 )
 
                 if analyst is not None:
-                    hypothesis = hypothesis_by_id[candidate.hypothesis_id]
                     memory_update = analyst.analyze(
-                        hypothesis,
+                        originating_hypothesis,
                         candidate,
                         decision,
                         metrics,

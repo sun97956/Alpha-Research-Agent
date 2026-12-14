@@ -74,9 +74,15 @@ def build_candidate_pool_report(ledger_path: str | Path) -> dict[str, Any]:
             if isinstance(candidate_id, str):
                 candidates[candidate_id] = payload
         elif event_type == "review_decision":
-            candidate_id = payload.get("candidate_id")
-            if isinstance(candidate_id, str):
-                decisions[candidate_id] = payload
+            decision_payload = payload.get("decision", payload)
+            if isinstance(decision_payload, dict):
+                candidate_id = decision_payload.get("candidate_id")
+                if isinstance(candidate_id, str):
+                    decisions[candidate_id] = decision_payload
+        elif event_type == "candidate_revised":
+            revised = payload.get("revised_candidate")
+            if isinstance(revised, dict) and isinstance(revised.get("candidate_id"), str):
+                candidates[revised["candidate_id"]] = revised
         elif event_type == "candidate_evaluated":
             candidate_id = payload.get("candidate_id")
             metric_rows = payload.get("metrics", [])

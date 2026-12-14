@@ -372,3 +372,193 @@ def test_candidate_cannot_change_hypothesis_expected_direction(tmp_path):
         assert "changes its hypothesis direction" in str(exc)
     else:
         raise AssertionError("candidate direction mismatch must be rejected")
+
+
+
+def test_reviewer_revision_is_revalidated_and_re_evaluated(tmp_path):
+    class RevisingBuilder:
+        def __init__(self):
+            self.revision_calls = 0
+
+        def construct(self, hypothesis, researcher_id):
+            return [
+                FactorCandidate(
+                    candidate_id="C-REV",
+                    hypothesis_id=hypothesis.hypothesis_id,
+                    researcher_id=researcher_id,
+                    formula="rank(close)",
+                    expected_direction=hypothesis.expected_direction,
+                )
+            ]
+
+        def revise(self, hypothesis, candidate, decision, researcher_id):
+            self.revision_calls += 1
+            assert decision.required_changes == ("Add a short-term change term.",)
+            return FactorCandidate(
+                candidate_id=candidate.candidate_id,
+                hypothesis_id=candidate.hypothesis_id,
+                researcher_id=researcher_id,
+                formula="rank(close / delay(close, 5) - 1)",
+                expected_direction=candidate.expected_direction,
+                rationale="Adds the requested short-term price change.",
+            )
+
+    class ReviseThenAccept:
+        def __init__(self):
+            self.calls = 0
+
+        def review(self, hypothesis, candidate):
+            self.calls += 1
+            if self.calls == 1:
+                return ReviewDecision(
+                    candidate_id=candidate.candidate_id,
+                    reviewer_id="reviewer",
+                    status="revise",
+                    rationale="The first formula does not express the mechanism.",
+                    required_changes=("Add a short-term change term.",),
+                )
+            return ReviewDecision(
+                candidate_id=candidate.candidate_id,
+                reviewer_id="reviewer",
+                status="accept",
+                rationale="The revised formula matches the hypothesis.",
+            )
+
+    class CapturingEvaluator:
+        def __init__(self):
+            self.formulas = []
+
+        def evaluate(self, candidate):
+            self.formulas.append(candidate.formula)
+            return [MetricValue(name="mean_rank_ic", value=0.01, sample_size=100)]
+
+    builder = RevisingBuilder()
+    reviewer = ReviseThenAccept()
+    evaluator = CapturingEvaluator()
+    loop = ResearchLoop(artifact_root=tmp_path)
+    result = loop.run_round(
+        task=make_task(),
+        researcher_id="researcher-a",
+        researcher=StubResearcher(),
+        factor_builder=builder,
+        reviewer=reviewer,
+        evaluator=evaluator,
+        round_id="round-revision-success",
+    )
+
+    assert builder.revision_calls == 1
+    assert reviewer.calls == 2
+    assert result.revision_request_count == 1
+    assert result.revise_count == 0
+    assert result.evaluated_count == 1
+    assert evaluator.formulas == ["rank(close / delay(close, 5) - 1)"]
+
+    ledger = tmp_path / "round-revision-success" / "ledger.jsonl"
+    events = [json.loads(line) for line in ledger.read_text().splitlines()]
+    assert sum(event["event_type"] == "candidate_revised" for event in events) == 1
+    assert sum(event["event_type"] == "review_decision" for event in events) == 2
+
+
+def test_invalid_revision_is_not_sent_to_reviewer_or_evaluator(tmp_path):
+    class InvalidRevisionBuilder:
+        def construct(self, hypothesis, researcher_id):
+            return [
+                FactorCandidate(
+                    candidate_id="C-INVALID-REV",
+                    hypothesis_id=hypothesis.hypothesis_id,
+                    researcher_id=researcher_id,
+                    formula="rank(close)",
+                )
+            ]
+
+        def revise(self, hypothesis, candidate, decision, researcher_id):
+            return FactorCandidate(
+                candidate_id=candidate.candidate_id,
+                hypothesis_id=candidate.hypothesis_id,
+                researcher_id=researcher_id,
+                formula="mystery(close)",
+                expected_direction=candidate.expected_direction,
+            )
+
+    class AlwaysRevise:
+        def __init__(self):
+            self.calls = 0
+
+        def review(self, hypothesis, candidate):
+            self.calls += 1
+            return ReviewDecision(
+                candidate_id=candidate.candidate_id,
+                reviewer_id="reviewer",
+                status="revise",
+                rationale="Change the formula.",
+                required_changes=("Use an approved formula operator.",),
+            )
+
+    reviewer = AlwaysRevise()
+    evaluator = CountingEvaluator()
+    loop = ResearchLoop(artifact_root=tmp_path)
+    result = loop.run_round(
+        task=make_task(),
+        researcher_id="researcher-a",
+        researcher=StubResearcher(),
+        factor_builder=InvalidRevisionBuilder(),
+        reviewer=reviewer,
+        evaluator=evaluator,
+        round_id="round-invalid-revision",
+    )
+
+    assert reviewer.calls == 1
+    assert result.revision_request_count == 1
+    assert result.revise_count == 1
+    assert result.invalid_count == 1
+    assert result.evaluated_count == 0
+    assert evaluator.calls == 0
+
+
+def test_revision_budget_is_enforced(tmp_path):
+    class NeverCallRevisionBuilder:
+        def __init__(self):
+            self.revision_calls = 0
+
+        def construct(self, hypothesis, researcher_id):
+            return [
+                FactorCandidate(
+                    candidate_id="C-NO-REVISION",
+                    hypothesis_id=hypothesis.hypothesis_id,
+                    researcher_id=researcher_id,
+                    formula="rank(close)",
+                )
+            ]
+
+        def revise(self, hypothesis, candidate, decision, researcher_id):
+            self.revision_calls += 1
+            raise AssertionError("revision budget should stop before this call")
+
+    class AlwaysRevise:
+        def review(self, hypothesis, candidate):
+            return ReviewDecision(
+                candidate_id=candidate.candidate_id,
+                reviewer_id="reviewer",
+                status="revise",
+                rationale="Please revise.",
+                required_changes=("Change the formula.",),
+            )
+
+    builder = NeverCallRevisionBuilder()
+    loop = ResearchLoop(
+        artifact_root=tmp_path,
+        limits=ResearchLoopLimits(max_revisions_per_candidate=0),
+    )
+    result = loop.run_round(
+        task=make_task(),
+        researcher_id="researcher-a",
+        researcher=StubResearcher(),
+        factor_builder=builder,
+        reviewer=AlwaysRevise(),
+        evaluator=CountingEvaluator(),
+        round_id="round-revision-budget",
+    )
+    assert builder.revision_calls == 0
+    assert result.revision_request_count == 1
+    assert result.revise_count == 1
+    assert result.evaluated_count == 0

@@ -30,6 +30,9 @@ jobs:
             https://github.com/sun97956/Alpha-Mining-Harness/releases/download/data/data.zip \
             --output "$RUNNER_TEMP/data.zip"
           unzip -q "$RUNNER_TEMP/data.zip" -d "$RUNNER_TEMP/alpha-data-unpack"
+          curl --fail --location --retry 3 \\
+            https://raw.githubusercontent.com/sun97956/Alpha-Mining-Harness/main/population.json \\
+            --output "$RUNNER_TEMP/population.json"
           python - <<'PY'
           from pathlib import Path
           import shutil
@@ -49,7 +52,7 @@ jobs:
         run: |
           python scripts/preflight_smoke_test.py \
             --data-dir "$RUNNER_TEMP/alpha-data" \
-            --seed-pool population.json
+            --seed-pool "$RUNNER_TEMP/population.json"
       - name: Run deterministic factor evaluation
         run: |
           python -m alpha_research.evaluation.runner \

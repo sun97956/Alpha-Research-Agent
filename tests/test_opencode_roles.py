@@ -45,7 +45,7 @@ def make_hypothesis():
         title="Liquidity-pressure reversal",
         economic_mechanism="Temporary order-flow pressure may reverse.",
         expected_direction=1,
-        target_definition="Forward 20-day return",
+        target_definition=make_task().target_definition,
         falsification_criteria=("No positive Rank IC in validation.",),
         novelty_claim="Condition reversal on abnormal turnover.",
     )

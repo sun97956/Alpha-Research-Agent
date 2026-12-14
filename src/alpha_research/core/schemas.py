@@ -28,6 +28,7 @@ class ResearchTask:
     scope: tuple[str, ...]
     data_as_of: str
     budget_id: str
+    target_definition: str = "close(t+21) / close(t+1) - 1 (20-trading-day forward return)"
     context_refs: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
@@ -35,6 +36,7 @@ class ResearchTask:
         _require_text("research_question", self.research_question)
         _require_text("data_as_of", self.data_as_of)
         _require_text("budget_id", self.budget_id)
+        _require_text("target_definition", self.target_definition)
         if not self.scope:
             raise ValueError("scope must contain at least one research direction")
 

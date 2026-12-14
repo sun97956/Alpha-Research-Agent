@@ -6,6 +6,7 @@ factor metrics are never requested from or accepted from the language model.
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from dataclasses import asdict
 from typing import Any
 
@@ -284,7 +285,7 @@ class OpenCodeResultAnalyst:
         hypothesis: HypothesisCard,
         candidate: FactorCandidate,
         review: ReviewDecision,
-        metrics: list[MetricValue] | tuple[MetricValue, ...],
+        metrics: Sequence[MetricValue],
         round_id: str,
     ) -> ResearchMemoryEntry | None:
         payload = {

@@ -1,14 +1,14 @@
 """Deterministic factor, LightGBM, and downstream model evaluation."""
 
+from .comparison import eligible_validation_rows, select_matched_factor_ids
 from .context import (
     EvaluationContext,
     evaluate_formula_in_context,
     load_evaluation_context,
 )
-from .comparison import eligible_validation_rows, select_matched_factor_ids
 from .evaluator import DeterministicFactorEvaluator
-from .lifecycle_validation import append_validation_observations, observation_from_summary
 from .labels import make_forward_returns
+from .lifecycle_validation import append_validation_observations, observation_from_summary
 from .lightgbm import (
     LightGBMConfig,
     LightGBMEvaluationResult,

@@ -23,7 +23,7 @@ The planned comparison is:
 - **C — Single agent:** one researcher with reviewer and result analyst.
 - **D — Multi-agent:** independent researchers with distinct contexts and controlled collaboration.
 
-The current runnable work is Group C's sequential single-agent MVP plus the deterministic evaluation layer. Groups B and D, ablations, factor lifecycle promotion, and the final comparison runner remain future work.
+The current runnable work is Group C's sequential single-agent MVP plus the deterministic evaluation layer. Groups B and D, ablations, and the final comparison runner remain future work. Evidence-based factor lifecycle management is implemented as a separate deterministic module.
 
 ## Frozen data chronology
 
@@ -83,7 +83,7 @@ python scripts/run_single_agent_round.py \
 
 By default, the Researcher can only see data through 2016-12-31, and candidate signal dates end at 2016-11-30. The active V1 seed factors are supplied to the model. Formula whitelist, maximum 15 operator calls, maximum 252-day rolling windows, duplicate checks, and expected-direction consistency are enforced in Python before Reviewer calls.
 
-The run writes an append-only JSONL ledger under `experiments/` and private/shared BM25 memory under `memory/`. The loop supports a bounded reviewer-guided revision cycle (one revision by default), revalidates revised formulas in Python, and records both the previous and revised candidate in the immutable ledger. It evaluates and records candidate metrics but does not yet automatically promote candidates into a final factor pool. Review and freeze the resulting pool before downstream comparison.
+The run writes an append-only JSONL ledger under `experiments/` and private/shared BM25 memory under `memory/`. The loop supports a bounded reviewer-guided revision cycle (one revision by default), revalidates revised formulas in Python, and records both the previous and revised candidate in the immutable ledger. A completed accepted evaluation initializes the candidate as PROVISIONAL. Subsequent non-overlapping post-birth OOS blocks update its lifecycle record; only ACTIVE records can enter the frozen discovered-pool export. See [factor lifecycle policy](docs/factor_lifecycle.md).
 
 See [single-agent loop](docs/single_agent_loop.md) and [OpenCode runtime](docs/opencode_runtime.md).
 
@@ -122,6 +122,6 @@ tests/          # deterministic unit and synthetic integration tests
 
 ## Verification and limitations
 
-GitHub Actions runs unit tests and Ruff on Python 3.11 and 3.13. The LightGBM pipeline is covered by a small synthetic panel test. Full-data Parquet integration, a live OpenCode provider/model smoke test, model cost accounting, factor-pool promotion, factor-count-matched model comparisons, and all multi-agent/ablation experiments remain outstanding.
+GitHub Actions runs unit tests and Ruff on Python 3.11 and 3.13. The LightGBM pipeline is covered by a small synthetic panel test. Full-data Parquet integration, a live OpenCode provider/model smoke test, model cost accounting, wiring real OOS evaluation blocks into lifecycle updates, factor-count-matched model comparisons, and all multi-agent/ablation experiments remain outstanding.
 
 The previous V1 exploratory LightGBM result is only a reference point, not evidence that the new agent method improves factor discovery.

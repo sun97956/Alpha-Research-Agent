@@ -53,6 +53,7 @@ class ResearchRoundResult:
     candidate_count: int
     accepted_count: int
     revise_count: int
+    revision_request_count: int
     rejected_count: int
     evaluation_attempt_count: int
     evaluated_count: int
@@ -169,6 +170,7 @@ class ResearchLoop:
         candidates: list[FactorCandidate] = []
         accepted_count = 0
         revise_count = 0
+        revision_request_count = 0
         rejected_count = 0
         evaluation_attempt_count = 0
         evaluated_count = 0
@@ -323,6 +325,7 @@ class ResearchLoop:
                     )
                     if decision.status != "revise":
                         break
+                    revision_request_count += 1
                     revise_method = getattr(factor_builder, "revise", None)
                     if (
                         not callable(revise_method)
@@ -363,6 +366,7 @@ class ResearchLoop:
                         allow_static_sector=False,
                     )
                     if not revised_validation.accepted:
+                        invalid_count += 1
                         journal.append(
                             "candidate_revision_rejected",
                             {
@@ -376,6 +380,7 @@ class ResearchLoop:
                     if revised_key in known_formula_keys or (
                         revised_key in seen_formula_keys and revised_key != formula_key
                     ):
+                        invalid_count += 1
                         journal.append(
                             "candidate_revision_rejected",
                             {
@@ -484,6 +489,7 @@ class ResearchLoop:
                 candidate_count=len(candidates_to_review),
                 accepted_count=accepted_count,
                 revise_count=revise_count,
+                revision_request_count=revision_request_count,
                 rejected_count=rejected_count,
                 evaluation_attempt_count=evaluation_attempt_count,
                 evaluated_count=evaluated_count,

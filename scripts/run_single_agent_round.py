@@ -19,6 +19,7 @@ from alpha_research.evaluation import (
     DeterministicFactorEvaluator,
     load_evaluation_context,
 )
+from alpha_research.factor.catalog import load_seed_catalog
 from alpha_research.factor.validation import FormulaConstraints
 from alpha_research.memory import MemoryStore
 
@@ -28,6 +29,11 @@ def parse_args() -> argparse.Namespace:
         description="Run one single-agent hypothesis-to-factor research round."
     )
     parser.add_argument("--data-dir", required=True, help="Directory containing V1 Parquet data")
+    parser.add_argument(
+        "--seed-pool",
+        default=None,
+        help="Optional V1 population JSON; active formulas/IDs/families/meanings are supplied to agents",
+    )
     parser.add_argument("--question", required=True, help="Research question for this round")
     parser.add_argument(
         "--scope",
@@ -123,6 +129,11 @@ def main() -> int:
         ),
     )
     memory_store = MemoryStore(args.memory_root)
+    seed_factors = (
+        load_seed_catalog(args.seed_pool, active_only=True)
+        if args.seed_pool
+        else ()
+    )
 
     result = loop.run_round(
         task=task,
@@ -130,10 +141,12 @@ def main() -> int:
         researcher=OpenCodeResearcher(
             cli=cli,
             max_hypotheses=args.max_hypotheses,
+            seed_factors=seed_factors,
         ),
         factor_builder=OpenCodeFactorBuilder(
             cli=cli,
             max_candidates_per_hypothesis=args.candidates_per_hypothesis,
+            seed_factors=seed_factors,
         ),
         reviewer=OpenCodeReviewer(cli),
         evaluator=evaluator,
@@ -146,6 +159,7 @@ def main() -> int:
         round_id=args.round_id,
     )
     print(json.dumps(asdict(result), ensure_ascii=False, indent=2))
+    print(f"Seed factors loaded: {len(seed_factors)}")
     print(f"Round ledger: {result.ledger_path}")
     return 0
 

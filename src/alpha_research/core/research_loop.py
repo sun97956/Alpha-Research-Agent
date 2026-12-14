@@ -1,7 +1,9 @@
 """Minimal single-round research orchestration without a model-runtime dependency."""
 from __future__ import annotations
 
+import hashlib
 import re
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
@@ -98,6 +100,42 @@ class ResearchLoop:
                 f"research round already exists and is immutable: {ledger_path}"
             )
         journal = JsonlJournal(ledger_path, round_id=chosen_round_id)
+        recorded_runtime_ids: set[str] = set()
+
+        def record_runtime(role_name: str, role: object) -> None:
+            client = getattr(role, "cli", None)
+            run = getattr(client, "last_result", None)
+            if run is None:
+                return
+            identity = run.session_id or hashlib.sha256(run.text.encode("utf-8")).hexdigest()
+            if identity in recorded_runtime_ids:
+                return
+            recorded_runtime_ids.add(identity)
+            event_counts = Counter(
+                event.get("type", "unknown") for event in run.events
+            )
+            journal.append(
+                "runtime_invocation",
+                {
+                    "role": role_name,
+                    "session_id": run.session_id,
+                    "return_code": run.return_code,
+                    "event_counts": dict(sorted(event_counts.items())),
+                    "tool_calls": [
+                        {
+                            "tool": call.tool,
+                            "status": call.status,
+                            "title": call.title,
+                        }
+                        for call in run.tool_calls
+                    ],
+                    "response_sha256": hashlib.sha256(
+                        run.text.encode("utf-8")
+                    ).hexdigest(),
+                    "response_characters": len(run.text),
+                },
+            )
+
         if memory_limit < 1:
             raise ValueError("memory_limit must be positive")
         memory_context = list(relevant_memory)
@@ -125,7 +163,10 @@ class ResearchLoop:
         memory_count = 0
 
         try:
-            proposed = list(researcher.propose(task, memory_context))
+            try:
+                proposed = list(researcher.propose(task, memory_context))
+            finally:
+                record_runtime("researcher", researcher)
             journal.append("hypotheses_proposed", proposed)
             if len(proposed) > self.limits.max_hypotheses:
                 journal.append(
@@ -156,9 +197,12 @@ class ResearchLoop:
                     )
                     continue
 
-                proposed_candidates = list(
-                    factor_builder.construct(hypothesis, researcher_id)
-                )
+                try:
+                    proposed_candidates = list(
+                        factor_builder.construct(hypothesis, researcher_id)
+                    )
+                finally:
+                    record_runtime("factor_builder", factor_builder)
                 journal.append(
                     "candidates_proposed",
                     {
@@ -205,7 +249,10 @@ class ResearchLoop:
             for candidate in candidates_to_review:
                 journal.append("candidate_registered", candidate)
                 originating_hypothesis = hypothesis_by_id[candidate.hypothesis_id]
-                decision = reviewer.review(originating_hypothesis, candidate)
+                try:
+                    decision = reviewer.review(originating_hypothesis, candidate)
+                finally:
+                    record_runtime("reviewer", reviewer)
                 if decision.candidate_id != candidate.candidate_id:
                     raise ValueError("review decision candidate_id does not match candidate")
                 journal.append("review_decision", decision)
@@ -236,13 +283,16 @@ class ResearchLoop:
                 )
 
                 if analyst is not None:
-                    memory_update = analyst.analyze(
-                        originating_hypothesis,
-                        candidate,
-                        decision,
-                        metrics,
-                        chosen_round_id,
-                    )
+                    try:
+                        memory_update = analyst.analyze(
+                            originating_hypothesis,
+                            candidate,
+                            decision,
+                            metrics,
+                            chosen_round_id,
+                        )
+                    finally:
+                        record_runtime("result_analyst", analyst)
                     if memory_update is not None:
                         if chosen_round_id not in memory_update.source_experiment_ids:
                             raise ValueError(

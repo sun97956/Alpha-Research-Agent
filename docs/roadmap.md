@@ -5,28 +5,30 @@
 - [x] Create the V2 repository.
 - [x] Define research objective and A/B/C/D experiment groups.
 - [x] Record the exploratory LightGBM reference and its blind-test limitation.
-- [ ] Add typed research artifacts and validation tests.
-- [ ] Add a dataset manifest validator and deterministic evaluator interface.
+- [x] Add typed research artifacts and validation tests.
+- [x] Add a deterministic evaluator interface and core metric tests.
 
 **Exit criterion:** a reproducible experiment can be described and validated without invoking an LLM.
 
 ## Milestone 1 — Deterministic quantitative core
 
-- [ ] Connect the existing point-in-time market data engine.
-- [ ] Freeze label, universe, feature availability, and purge rules.
-- [ ] Implement formula parser, whitelist, and factor calculation adapter.
-- [ ] Implement daily IC/Rank IC, ICIR, HAC inference, coverage, stability, and redundancy.
-- [ ] Implement factor-pool lifecycle and immutable candidate ledger.
-- [ ] Reproduce the seed-pool baseline end to end.
+- [x] Port the V1 formula engine into the V2 package with configurable data paths.
+- [x] Preserve point-in-time membership masking for signal features.
+- [x] Separate unmasked forward-return prices from masked signal features.
+- [x] Implement formula whitelist, operator-count, and rolling-window validation.
+- [x] Implement daily Rank IC, ICIR, coverage, and Newey-West HAC t-statistics.
+- [x] Add an end-to-end formula evaluation runner and CLI.
+- [ ] Add data manifest/checksum validation and an integration test against the full Parquet dataset.
+- [ ] Verify point-in-time sector classification before enabling sector operators.
 
-**Exit criterion:** the same config and data version produce the same factor metrics and experiment record.
+**Exit criterion:** the same config and data version produce the same factor values, labels, metrics, and experiment record.
 
 ## Milestone 2 — Single-agent research loop
 
-- [ ] Define a structured hypothesis card.
-- [ ] Build a researcher that produces hypotheses before formulas.
+- [ ] Define a round-level research state machine.
+- [ ] Build a researcher that proposes hypotheses before formulas.
 - [ ] Add reviewer checks and deterministic formula validation.
-- [ ] Add result attribution and memory updates.
+- [ ] Add result attribution and evidence-linked memory updates.
 - [ ] Run a fixed-budget single-agent baseline.
 
 **Exit criterion:** every candidate has a pre-test hypothesis, review outcome, deterministic result, and follow-up record.

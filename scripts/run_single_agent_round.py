@@ -81,6 +81,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--min-cross-section", type=int, default=30)
     parser.add_argument("--hac-lags", type=int, default=20)
     parser.add_argument("--timeout-seconds", type=int, default=300)
+    parser.add_argument("--llm-call-budget", type=int, default=64)
     parser.add_argument("--artifact-root", default="experiments")
     parser.add_argument("--memory-root", default="memory")
     parser.add_argument("--lifecycle-root", default="lifecycles")
@@ -148,6 +149,7 @@ def main() -> int:
         cwd=project_dir,
         timeout_seconds=args.timeout_seconds,
         archived=True,
+        max_calls=args.llm_call_budget,
     )
     loop = ResearchLoop(
         artifact_root=args.artifact_root,
@@ -188,7 +190,11 @@ def main() -> int:
         round_id=chosen_round_id,
         existing_formulas=[factor.formula for factor in seed_factors],
     )
-    print(json.dumps(asdict(result), ensure_ascii=False, indent=2))
+    summary = asdict(result)
+    summary["llm_invocation_count"] = cli.call_count
+    summary["llm_invocation_budget"] = cli.max_calls
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    print(f"LLM invocations: {cli.call_count}/{cli.max_calls}")
     print(f"Seed factors loaded: {len(seed_factors)} from {Path(args.seed_pool).resolve()}")
     print(f"Round ledger: {result.ledger_path}")
     print(f"Lifecycle records: {Path(args.lifecycle_root).resolve()}")

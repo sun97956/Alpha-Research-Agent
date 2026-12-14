@@ -12,8 +12,6 @@ from dataclasses import asdict
 from typing import Any
 
 from alpha_research.agents.opencode_cli import OpenCodeCLI, parse_json_response
-from alpha_research.factor import formula_engine
-from alpha_research.factor.catalog import SeedFactor, seed_catalog_to_prompt
 from alpha_research.core.schemas import (
     FactorCandidate,
     HypothesisCard,
@@ -22,6 +20,8 @@ from alpha_research.core.schemas import (
     ResearchTask,
     ReviewDecision,
 )
+from alpha_research.factor import formula_engine
+from alpha_research.factor.catalog import SeedFactor, seed_catalog_to_prompt
 
 
 def _string(value: Any, field_name: str) -> str:

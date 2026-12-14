@@ -33,8 +33,8 @@ def parse_args() -> argparse.Namespace:
         "--seed-pool",
         default=None,
         help=(
-            "Optional V1 population JSON; active formulas, IDs, families, and meanings "
-            "are supplied to agents."
+            "Optional V1 population JSON; active formulas, IDs, families, and "
+            "meanings are supplied to agents."
         ),
     )
     parser.add_argument("--question", required=True, help="Research question for this round")

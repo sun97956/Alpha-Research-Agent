@@ -41,3 +41,22 @@ This is the deterministic planning layer only. It does not yet invoke
 until all independent proposals are complete, or aggregate experiment results.
 Those are the next integration steps. Until then, do not describe Group D as a
 completed or experimentally validated multi-agent system.
+
+## Run the model-backed entry point
+
+The example profile configuration is `configs/multi_agent.example.yaml`.
+After installing the project and configuring OpenCode, run:
+
+```bash
+python scripts/run_multi_agent_round.py \
+  --data-dir ../Alpha-Mining-Harness/data \
+  --seed-pool ../Alpha-Mining-Harness/population.json \
+  --profiles configs/multi_agent.example.yaml \
+  --question "Which market mechanisms explain short-horizon cross-sectional returns?" \
+  --candidate-budget 12 \
+  --evaluation-budget 12 \
+  --model provider/model
+```
+
+This is a runnable entry point, but no live provider/model result is claimed
+until it has been executed with the user's local data and OpenCode credentials.

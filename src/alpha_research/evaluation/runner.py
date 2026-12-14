@@ -1,6 +1,7 @@
 """Run a formula through the deterministic factor engine and evaluator."""
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -71,3 +72,43 @@ def save_evaluation(result: dict[str, Any], output_path: str | Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     return path
+
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Evaluate one factor formula with the deterministic engine."
+    )
+    parser.add_argument("--formula", required=True, help="Factor expression")
+    parser.add_argument("--data-dir", required=True, help="Directory containing panel Parquet files")
+    parser.add_argument("--load-end", required=True, help="Inclusive data loading cutoff, YYYY-MM-DD")
+    parser.add_argument("--start-date", required=True, help="First signal date to evaluate")
+    parser.add_argument("--end-date", required=True, help="Last signal date to evaluate")
+    parser.add_argument("--horizon", type=int, default=20)
+    parser.add_argument("--min-cross-section", type=int, default=30)
+    parser.add_argument("--hac-lags", type=int, default=20)
+    parser.add_argument("--expected-direction", type=int, choices=(-1, 1), default=1)
+    parser.add_argument("--allow-static-sector", action="store_true")
+    parser.add_argument("--output", default="results/factor_evaluation.json")
+    args = parser.parse_args()
+
+    result = evaluate_formula(
+        formula=args.formula,
+        data_dir=args.data_dir,
+        load_end=args.load_end,
+        start_date=args.start_date,
+        end_date=args.end_date,
+        horizon=args.horizon,
+        min_cross_section=args.min_cross_section,
+        hac_lags=args.hac_lags,
+        expected_direction=args.expected_direction,
+        allow_static_sector=args.allow_static_sector,
+    )
+    output = save_evaluation(result, args.output)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    print(f"Saved evaluation: {output}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

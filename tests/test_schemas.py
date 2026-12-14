@@ -1,5 +1,3 @@
-from dataclasses import asdict
-
 import pytest
 
 from alpha_research.core.schemas import (

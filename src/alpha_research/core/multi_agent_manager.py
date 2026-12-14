@@ -25,6 +25,7 @@ from alpha_research.core.research_loop import (
     ResearchRoundResult,
 )
 from alpha_research.core.schemas import ResearchMemoryEntry, ResearchTask
+from alpha_research.factor.validation import FormulaConstraints
 from alpha_research.memory.store import MemoryStore
 
 
@@ -66,9 +67,13 @@ class MultiAgentResearchManager:
         self,
         artifact_root: str | Path = "experiments",
         scheduler: MultiAgentScheduler | None = None,
+        formula_constraints: FormulaConstraints | None = None,
+        lifecycle_root: str | Path = "lifecycles",
     ) -> None:
         self.artifact_root = Path(artifact_root)
         self.scheduler = scheduler or MultiAgentScheduler()
+        self.formula_constraints = formula_constraints or FormulaConstraints()
+        self.lifecycle_root = Path(lifecycle_root)
 
     def run_round(
         self,
@@ -159,6 +164,8 @@ class MultiAgentResearchManager:
             loop = ResearchLoop(
                 artifact_root=self.artifact_root,
                 limits=limits,
+                formula_constraints=self.formula_constraints,
+                lifecycle_root=self.lifecycle_root,
             )
             context = tuple(
                 private_snapshots[assignment.researcher_id] + shared_snapshot

@@ -85,6 +85,29 @@ By default, the Researcher can only see data through 2016-12-31, and candidate s
 
 The run writes an append-only JSONL ledger under `experiments/` and private/shared BM25 memory under `memory/`. The loop supports a bounded reviewer-guided revision cycle (one revision by default), revalidates revised formulas in Python, and records both the previous and revised candidate in the immutable ledger. A completed accepted evaluation initializes the candidate as PROVISIONAL. Subsequent non-overlapping post-birth OOS blocks update its lifecycle record; only ACTIVE records can enter the frozen discovered-pool export. See [factor lifecycle policy](docs/factor_lifecycle.md).
 
+## Run a multi-agent research round
+
+A sample profile file is provided at `configs/multi_agent.example.yaml`. Each
+researcher receives a distinct scope and brief; the manager freezes shared
+memory before the round and keeps private memory isolated.
+
+```bash
+python scripts/run_multi_agent_round.py \
+  --data-dir ../Alpha-Mining-Harness/data \
+  --seed-pool ../Alpha-Mining-Harness/population.json \
+  --profiles configs/multi_agent.example.yaml \
+  --question "Which market mechanisms explain short-horizon cross-sectional returns?" \
+  --candidate-budget 12 \
+  --evaluation-budget 12 \
+  --model provider/model \
+  --round-id multi-agent-demo-001
+```
+
+The CLI loads market data once and shares one deterministic evaluator across
+researchers. Each researcher's run has its own ledger. The manager currently
+executes researchers sequentially, not concurrently. A live OpenCode run and
+full-data integration have not yet been verified.
+
 See [single-agent loop](docs/single_agent_loop.md), [multi-agent scheduler](docs/multi_agent_scheduler.md), and [OpenCode runtime](docs/opencode_runtime.md).
 
 ## Run the frozen-pool LightGBM evaluation

@@ -114,3 +114,18 @@ python -m alpha_research.evaluation.runner \
 ```
 
 This is a deterministic single-factor evaluation tool. The multi-agent research loop and experiment registry are not yet implemented.
+
+
+## Implemented minimal research loop
+
+The first single-round orchestration layer is now present:
+- Researcher proposes structured hypotheses.
+- FactorBuilder constructs candidates tied to each hypothesis.
+- Reviewer accepts, requests revision, or rejects before expensive evaluation.
+- DeterministicFactorEvaluator evaluates accepted candidates against one preloaded data context.
+- Optional ResultAnalyst produces evidence-linked memory entries.
+- ResearchLoop enforces hypothesis/candidate/evaluation budgets and writes every event to a round-specific JSONL ledger.
+
+The loop is runtime-agnostic: it accepts implementations through Python protocols and can be tested with stubs without calling an LLM. It does not yet contain OpenCode integration, a revision retry loop, concurrent multi-agent scheduling, or memory retrieval/indexing.
+
+See [single-agent loop documentation](docs/single_agent_loop.md).

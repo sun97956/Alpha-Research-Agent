@@ -69,7 +69,9 @@ class FactorLifecycleRecord:
     status: LifecycleStatus = "PROVISIONAL"
     observations: tuple[OOSObservation, ...] = ()
     transition_history: tuple[dict, ...] = ()
-    updated_at: str = field(\n        default_factory=lambda: datetime.now(UTC).isoformat()\n    )
+    updated_at: str = field(
+        default_factory=lambda: datetime.now(UTC).isoformat()
+    )
 
     def __post_init__(self) -> None:
         if (
@@ -125,7 +127,11 @@ def _qualified(obs: OOSObservation, policy: LifecyclePolicy) -> bool:
     )
 
 
-def _transition(\n    record: FactorLifecycleRecord,\n    status: LifecycleStatus,\n    reason: str,\n) -> FactorLifecycleRecord:
+def _transition(
+    record: FactorLifecycleRecord,
+    status: LifecycleStatus,
+    reason: str,
+) -> FactorLifecycleRecord:
     if status == record.status:
         return record
     event = {
@@ -158,7 +164,9 @@ def apply_oos_observation(
         raise ValueError(f"duplicate OOS period_id: {observation.period_id}")
     if _period(observation.period_start) <= _period(record.birth_period_end):
         raise ValueError("pre-birth or overlapping birth-period evidence is forbidden")
-    if record.observations and _period(observation.period_start) <= _period(\n        record.observations[-1].period_end\n    ):
+    if record.observations and _period(observation.period_start) <= _period(
+        record.observations[-1].period_end
+    ):
         raise ValueError("OOS observations must be chronological and non-overlapping")
 
     updated = FactorLifecycleRecord(
@@ -174,7 +182,10 @@ def apply_oos_observation(
     if not _qualified(observation, policy):
         return updated
 
-    negative = (\n        observation.mean_rank_ic < 0\n        and observation.hac_t_stat <= -policy.activation_hac_t_min\n    )
+    negative = (
+        observation.mean_rank_ic < 0
+        and observation.hac_t_stat <= -policy.activation_hac_t_min
+    )
     consecutive_negative = 0
     for item in reversed(valid):
         if item.mean_rank_ic < 0 and item.hac_t_stat <= -policy.activation_hac_t_min:
@@ -228,7 +239,9 @@ def save_lifecycle_record(record: FactorLifecycleRecord, path: str | Path) -> Pa
 
 def load_lifecycle_record(path: str | Path) -> FactorLifecycleRecord:
     payload = json.loads(Path(path).read_text(encoding="utf-8"))
-    payload["observations"] = tuple(\n        OOSObservation(**item) for item in payload.get("observations", [])\n    )
+    payload["observations"] = tuple(
+        OOSObservation(**item) for item in payload.get("observations", [])
+    )
     payload["transition_history"] = tuple(payload.get("transition_history", []))
     return FactorLifecycleRecord(**payload)
 
@@ -242,7 +255,10 @@ def export_frozen_pool(records: list[FactorLifecycleRecord], output_path: str | 
     payload = {
         "版本": 2,
         "冻结时间": datetime.now(timezone.utc).isoformat(),
-        "冻结规则": (\n            "仅导出生命周期状态为 ACTIVE 的因子；"\n            "状态由出生后的 OOS 证据按 LifecyclePolicy 推导。"\n        ),
+        "冻结规则": (
+            "仅导出生命周期状态为 ACTIVE 的因子；"
+            "状态由出生后的 OOS 证据按 LifecyclePolicy 推导。"
+        ),
         "候选数": len(records),
         "冻结因子数": len(active),
         "因子": [

@@ -4,6 +4,7 @@ import subprocess
 import pytest
 
 from alpha_research.agents.opencode_cli import (
+    OpenCodeBudgetExceededError,
     OpenCodeCLI,
     OpenCodeError,
     OpenCodeProtocolError,
@@ -112,3 +113,34 @@ def test_parse_json_response_accepts_plain_json_and_code_fence():
 def test_parse_jsonl_events_requires_event_type():
     with pytest.raises(OpenCodeProtocolError, match="with a type"):
         parse_jsonl_events('{"timestamp": 1}')
+
+
+
+def test_opencode_cli_enforces_global_invocation_budget():
+    calls = []
+
+    def fake_runner(command, **kwargs):
+        calls.append(command)
+        stdout = stream_event(
+            "text",
+            timestamp=len(calls),
+            sessionID=f"session-{len(calls)}",
+            part={"text": '{"ok": true}'},
+        )
+        return subprocess.CompletedProcess(command, 0, stdout, "")
+
+    cli = OpenCodeCLI(runner=fake_runner, max_calls=2)
+    cli.run("first", "quant-researcher")
+    cli.run("second", "factor-builder")
+
+    assert cli.call_count == 2
+    assert len(calls) == 2
+    with pytest.raises(OpenCodeBudgetExceededError, match="2/2"):
+        cli.run("third", "factor-reviewer")
+    assert cli.call_count == 2
+    assert len(calls) == 2
+
+
+def test_opencode_cli_rejects_non_positive_invocation_budget():
+    with pytest.raises(ValueError, match="max_calls must be positive"):
+        OpenCodeCLI(max_calls=0)

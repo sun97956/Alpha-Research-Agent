@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Initialize lifecycle records for a frozen baseline factor-pool cohort."""
+"""Initialize lifecycle records for a frozen factor-pool experiment cohort."""
 from __future__ import annotations
 
 import argparse
@@ -38,8 +38,8 @@ def _write_json(path: Path, payload: dict[str, Any]) -> None:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
-            "Create PROVISIONAL lifecycle records for a baseline pool before "
-            "the common 2017-2019 validation window."
+            "Create PROVISIONAL lifecycle records before the common 2017-2019 "
+            "validation window. Use --include-nonactive for exported C/D candidates."
         )
     )
     parser.add_argument("--candidate-pool", required=True)
@@ -47,8 +47,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--birth-period-end", default="2015-12-31")
     parser.add_argument(
         "--born-at",
-        default="2015-12-31T23:59:00+00:00",
-        help="Common cohort freeze timestamp, not the original invention date",
+        default=None,
+        help="Actual initialization timestamp; defaults to the current UTC time",
+    )
+    parser.add_argument(
+        "--include-nonactive",
+        action="store_true",
+        help="Include candidate rows such as 待人工冻结; use for C/D exported candidates",
     )
     parser.add_argument("--report", default=None)
     return parser.parse_args()
@@ -57,16 +62,21 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     date.fromisoformat(args.birth_period_end)
-    datetime.fromisoformat(args.born_at)
+    born_at = args.born_at or datetime.now(UTC).isoformat()
+    datetime.fromisoformat(born_at)
 
     pool_path = Path(args.candidate_pool).resolve()
     records_dir = Path(args.records_dir).resolve()
     if not pool_path.is_file():
         raise FileNotFoundError(pool_path)
 
-    factors = load_seed_catalog(pool_path, active_only=True)
+    factors = load_seed_catalog(
+        pool_path,
+        active_only=not args.include_nonactive,
+    )
     if not factors:
-        raise ValueError("baseline factor pool contains no active factors")
+        pool_kind = "candidate pool" if args.include_nonactive else "active baseline pool"
+        raise ValueError(f"{pool_kind} contains no factors")
 
     destinations = [
         lifecycle_record_path(records_dir, factor.factor_id)
@@ -83,7 +93,7 @@ def main() -> int:
         record = FactorLifecycleRecord(
             factor_id=factor.factor_id,
             formula=factor.formula,
-            born_at=args.born_at,
+            born_at=born_at,
             birth_period_end=args.birth_period_end,
             expected_direction=factor.expected_direction or 1,
         )
@@ -105,10 +115,11 @@ def main() -> int:
         "candidate_pool_sha256": _sha256(pool_path),
         "records_dir": str(records_dir),
         "birth_period_end": args.birth_period_end,
-        "born_at": args.born_at,
+        "born_at": born_at,
+        "include_nonactive": args.include_nonactive,
         "cohort_freeze_semantics": (
-            "born_at marks the common experiment cohort freeze boundary; it "
-            "does not claim to be the original invention date of a baseline factor"
+            "birth_period_end is the common information cutoff for the cohort; "
+            "born_at records when this lifecycle record was actually initialized"
         ),
         "factor_count": len(factors),
         "factor_ids": [factor.factor_id for factor in factors],

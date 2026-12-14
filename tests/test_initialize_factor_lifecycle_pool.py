@@ -69,7 +69,7 @@ def test_initializer_creates_records_for_active_factors_only(tmp_path, monkeypat
     assert second.expected_direction == 1
     assert not lifecycle_record_path(records, "G0-03").exists()
     assert report["factor_count"] == 2
-    assert report["cohort_freeze_semantics"].startswith("born_at marks")
+    assert report["cohort_freeze_semantics"].startswith("birth_period_end is")
 
 
 def test_initializer_refuses_to_overwrite_existing_records(tmp_path, monkeypatch):
@@ -113,3 +113,31 @@ def test_initializer_rejects_empty_active_pool(tmp_path, monkeypatch):
 
     with pytest.raises(ValueError, match="no active factors"):
         initialize_factor_lifecycle_pool.main()
+
+
+def test_initializer_can_include_nonactive_candidate_rows(tmp_path, monkeypatch):
+    pool = tmp_path / "candidates.json"
+    records = tmp_path / "candidate-lifecycles"
+    write_pool(pool)
+
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "initialize_factor_lifecycle_pool.py",
+            "--candidate-pool",
+            str(pool),
+            "--records-dir",
+            str(records),
+            "--include-nonactive",
+        ],
+    )
+
+    assert initialize_factor_lifecycle_pool.main() == 0
+    candidate = load_lifecycle_record(lifecycle_record_path(records, "G0-03"))
+    report = json.loads(
+        (records / "initialization_report.json").read_text(encoding="utf-8")
+    )
+
+    assert candidate.status == "PROVISIONAL"
+    assert report["factor_count"] == 3
+    assert report["include_nonactive"] is True

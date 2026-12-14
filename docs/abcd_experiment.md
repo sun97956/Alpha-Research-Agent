@@ -169,7 +169,7 @@ python scripts/validate_factor_lifecycle.py --data-dir ..\Alpha-Mining-Harness\d
 - D：experiment_inputs/D_frozen.json
 
 ~~~powershell
-python scripts/run_abcd_experiment.py --data-dir ..\Alpha-Mining-Harness\data --pool-a experiment_inputs/A_seed_pool.json --pool-b ..\Alpha-Mining-Harness\research\evolution\population_window3.json --pool-c experiment_inputs/C_frozen.json --pool-d experiment_inputs/D_frozen.json --experiment-id abcd-v1-001 --output-root results/abcd --evaluation-mode both --n-jobs -1
+python scripts/run_abcd_experiment.py --data-dir ..\Alpha-Mining-Harness\data --pool-a experiment_inputs/A_frozen.json --pool-b experiment_inputs/B_frozen.json --pool-c experiment_inputs/C_frozen.json --pool-d experiment_inputs/D_frozen.json --experiment-id abcd-v1-001 --output-root results/abcd --evaluation-mode both --n-jobs -1
 ~~~
 
 程序会执行：

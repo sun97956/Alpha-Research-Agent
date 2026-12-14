@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -29,6 +30,16 @@ from alpha_research.evaluation import (
 from alpha_research.factor.catalog import load_seed_catalog
 from alpha_research.factor.validation import FormulaConstraints
 from alpha_research.memory import MemoryStore
+
+
+def _write_json_atomic(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False),
+        encoding="utf-8",
+    )
+    temporary.replace(path)
 
 
 def parse_args() -> argparse.Namespace:
@@ -65,6 +76,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--timeout-seconds", type=int, default=300)
     parser.add_argument("--llm-call-budget", type=int, default=64)
     parser.add_argument("--artifact-root", default="experiments")
+    parser.add_argument(
+        "--summary-output",
+        default=None,
+        help="Optional summary JSON path; defaults to a summary in the artifact root",
+    )
     parser.add_argument("--memory-root", default="memory")
     parser.add_argument("--lifecycle-root", default="lifecycles")
     parser.add_argument("--memory-limit", type=int, default=8)
@@ -213,6 +229,16 @@ def main() -> int:
             "llm_invocation_budget": cli.max_calls,
         }
     )
+    safe_round_id = re.sub(r"[^A-Za-z0-9_.-]+", "_", chosen_round_id)
+    if safe_round_id in {"", ".", ".."}:
+        raise ValueError("round ID does not produce a safe summary filename")
+    summary_path = (
+        Path(args.summary_output).resolve()
+        if args.summary_output
+        else Path(args.artifact_root).resolve() / f"{safe_round_id}_summary.json"
+    )
+    summary["summary_path"] = str(summary_path)
+    _write_json_atomic(summary_path, summary)
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     print(f"Researchers: {len(profiles)}")
     print(f"LLM invocations: {cli.call_count}/{cli.max_calls}")

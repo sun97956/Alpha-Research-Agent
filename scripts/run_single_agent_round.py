@@ -25,6 +25,16 @@ from alpha_research.factor.validation import FormulaConstraints
 from alpha_research.memory import MemoryStore
 
 
+def _write_json_atomic(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False),
+        encoding="utf-8",
+    )
+    temporary.replace(path)
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Run one single-agent hypothesis-to-factor research round."
@@ -83,6 +93,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--timeout-seconds", type=int, default=300)
     parser.add_argument("--llm-call-budget", type=int, default=64)
     parser.add_argument("--artifact-root", default="experiments")
+    parser.add_argument(
+        "--summary-output",
+        default=None,
+        help="Optional summary JSON path; defaults to summary.json beside the round ledger",
+    )
     parser.add_argument("--memory-root", default="memory")
     parser.add_argument("--lifecycle-root", default="lifecycles")
     parser.add_argument("--memory-limit", type=int, default=8)
@@ -193,6 +208,13 @@ def main() -> int:
     summary = asdict(result)
     summary["llm_invocation_count"] = cli.call_count
     summary["llm_invocation_budget"] = cli.max_calls
+    summary_path = (
+        Path(args.summary_output).resolve()
+        if args.summary_output
+        else Path(result.ledger_path).with_name("summary.json")
+    )
+    summary["summary_path"] = str(summary_path)
+    _write_json_atomic(summary_path, summary)
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     print(f"LLM invocations: {cli.call_count}/{cli.max_calls}")
     print(f"Seed factors loaded: {len(seed_factors)} from {Path(args.seed_pool).resolve()}")

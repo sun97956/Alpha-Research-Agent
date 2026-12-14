@@ -108,9 +108,10 @@ class ResearchLoop:
                 limit=memory_limit,
             )
             seen_memory_ids = {entry.memory_id for entry in memory_context}
-            memory_context.extend(
-                entry for entry in retrieved if entry.memory_id not in seen_memory_ids
-            )
+            for entry in retrieved:
+                if entry.memory_id not in seen_memory_ids:
+                    memory_context.append(entry)
+                    seen_memory_ids.add(entry.memory_id)
 
         journal.append("task_created", task)
         journal.append("memory_context_loaded", memory_context)

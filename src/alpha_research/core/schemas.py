@@ -9,7 +9,7 @@ import hashlib
 import json
 import math
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 
@@ -51,7 +51,7 @@ class HypothesisCard:
     falsification_criteria: tuple[str, ...]
     novelty_claim: str
     created_at: str = field(
-        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+        default_factory=lambda: datetime.now(UTC).isoformat()
     )
     evidence_refs: tuple[str, ...] = ()
 
@@ -77,7 +77,7 @@ class FactorCandidate:
     method_tags: tuple[str, ...] = ()
     rationale: str = ""
     submitted_at: str = field(
-        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+        default_factory=lambda: datetime.now(UTC).isoformat()
     )
 
     def __post_init__(self) -> None:
@@ -167,7 +167,7 @@ class ResearchMemoryEntry:
     source_experiment_ids: tuple[str, ...]
     evidence_refs: tuple[str, ...] = ()
     created_at: str = field(
-        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+        default_factory=lambda: datetime.now(UTC).isoformat()
     )
 
     def __post_init__(self) -> None:

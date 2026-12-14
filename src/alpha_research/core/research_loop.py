@@ -86,7 +86,9 @@ class ResearchLoop:
         self.artifact_root = Path(artifact_root)
         self.limits = limits or ResearchLoopLimits()
         self.formula_constraints = formula_constraints or FormulaConstraints()
-        self.lifecycle_root = (\n            Path(lifecycle_root) if lifecycle_root is not None else self.artifact_root / "lifecycles"\n        )
+        self.lifecycle_root = (
+            Path(lifecycle_root) if lifecycle_root is not None else self.artifact_root / "lifecycles"
+        )
 
     def run_round(
         self,

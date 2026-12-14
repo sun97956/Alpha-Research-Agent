@@ -1,0 +1,54 @@
+# Minimal Single-Agent Research Loop
+
+## Purpose
+
+The first runnable research workflow is a bounded single round. It is designed to validate the research process before adding concurrent researchers, private/shared memory retrieval, or a model runtime.
+
+The orchestration code is deterministic. Concrete Researcher, FactorBuilder, Reviewer, Evaluator, and optional ResultAnalyst implementations are injected as Python objects.
+
+## Round sequence
+
+1. Record the ResearchTask and the memory context supplied to the researcher.
+2. Researcher proposes HypothesisCards. Each card must declare its expected direction and falsification criteria.
+3. FactorBuilder constructs one or more FactorCandidates from each hypothesis.
+4. Candidate identity, parent hypothesis, and researcher identity are checked.
+5. Reviewer returns accept, revise, or reject. Only accept proceeds to numerical evaluation.
+6. DeterministicFactorEvaluator runs the candidate formula against a single preloaded EvaluationContext.
+7. Optional ResultAnalyst converts the measured result into a ResearchMemoryEntry. The memory entry must cite this round ID as an evidence source.
+8. All events are appended to an immutable round-specific JSONL ledger.
+
+## Budget controls
+
+ResearchLoopLimits controls:
+- maximum hypotheses per round;
+- maximum candidates per round;
+- maximum numerical evaluations per round.
+
+Candidate generation stops when the candidate budget is exhausted. Review decisions and evaluation outcomes are still separately recorded. A revise decision is not counted as a reject, and neither is sent to the evaluator.
+
+A round ID is unique. Reusing a round ID with an existing ledger path raises FileExistsError rather than silently appending to a previous experiment.
+
+## Core contracts
+
+- Researcher.propose(task, relevant_memory) -> HypothesisCard[]
+- FactorBuilder.construct(hypothesis, researcher_id) -> FactorCandidate[]
+- Reviewer.review(candidate) -> ReviewDecision
+- DeterministicEvaluator.evaluate(candidate) -> MetricValue[]
+- ResultAnalyst.analyze(hypothesis, candidate, review, metrics) -> ResearchMemoryEntry | None
+
+A single implementation may satisfy both Researcher and FactorBuilder while the first version is developed. The separate protocols allow the roles to be split later without changing the orchestrator.
+
+## Run without an LLM
+
+The loop has no provider dependency. Unit tests use small stub implementations for all roles. This makes the orchestration and ledger independently testable.
+
+## Not implemented yet
+
+- no OpenCode or other LLM runtime adapter is included;
+- no concurrent or independent multi-agent scheduling is included;
+- no memory retrieval/index beyond explicitly supplied relevant_memory;
+- no automatic revision loop when the reviewer returns revise;
+- no factor lifecycle promotion or retirement policy;
+- no full experiment registry beyond the round JSONL journal.
+
+These are deliberate follow-up milestones. The first loop establishes clear inputs, outputs, ordering, budget limits, and audit records before adding runtime-specific behavior.

@@ -67,8 +67,6 @@ class LightGBMConfig:
             pd.Timestamp(self.tuning_train_end),
             pd.Timestamp(self.tuning_validation_start),
             pd.Timestamp(self.tuning_validation_end),
-            pd.Timestamp(self.final_train_start),
-            pd.Timestamp(self.final_train_end),
             pd.Timestamp(self.test_start),
             pd.Timestamp(self.test_end),
         ]
@@ -78,6 +76,10 @@ class LightGBMConfig:
             raise ValueError("tuning_train_end must be before tuning_validation_start")
         if pd.Timestamp(self.tuning_validation_end) >= pd.Timestamp(self.test_start):
             raise ValueError("tuning_validation_end must be before test_start")
+        if pd.Timestamp(self.final_train_start) > pd.Timestamp(self.tuning_train_start):
+            raise ValueError("final_train_start cannot be later than tuning_train_start")
+        if pd.Timestamp(self.final_train_end) < pd.Timestamp(self.tuning_validation_end):
+            raise ValueError("final_train_end must include the tuning validation period")
         if pd.Timestamp(self.final_train_end) >= pd.Timestamp(self.test_start):
             raise ValueError("final_train_end must be before test_start")
 
@@ -295,7 +297,7 @@ def run_lightgbm_evaluation(
     config: LightGBMConfig | None = None,
     constraints: FormulaConstraints | None = None,
 ) -> tuple[LightGBMEvaluationResult, pd.DataFrame]:
-    """Tune tree count on pre-test validation, refit 2000-2019, evaluate 2020+ once."""
+    """Tune on 2013-2016, refit 2000-2019, evaluate exploratory 2020+ OOS."""
     settings = config or LightGBMConfig()
     if context.horizon != settings.label_horizon:
         raise ValueError(

@@ -6,11 +6,11 @@ This is the V2 repository. It separates LLM research decisions from deterministi
 
 **Current stage:** single-agent MVP.
 
-The single-agent path is implemented and tested with stubs. OpenCode adapters are available, but a live provider/model run and a full run against the V1 Parquet release are still pending. Multi-agent scheduling and controlled A/B/C/D experiments are not yet implemented.
+The single-agent path is implemented and tested with stubs, including a bounded reviewer revision cycle. OpenCode adapters are available, but a live provider/model run and a full run against the V1 Parquet release are still pending. Multi-agent scheduling and controlled A/B/C/D experiments are not yet implemented.
 
 ## Research loop
 
-`Research question → Hypothesis Card → Factor candidates → Static checks → Reviewer → Deterministic evaluation → Result attribution → Memory`
+`Research question → Hypothesis Card → Factor candidates → Static checks → Reviewer ↔ bounded revision → Deterministic evaluation → Result attribution → Memory`
 
 The LLM proposes and explains research artifacts. Python owns formula validation, factor computation, forward-return labels, Rank IC, ICIR, HAC statistics, budgets, and experiment state.
 
@@ -83,7 +83,7 @@ python scripts/run_single_agent_round.py \
 
 By default, the Researcher can only see data through 2016-12-31, and candidate signal dates end at 2016-11-30. The active V1 seed factors are supplied to the model. Formula whitelist, maximum 15 operator calls, maximum 252-day rolling windows, duplicate checks, and expected-direction consistency are enforced in Python before Reviewer calls.
 
-The run writes an append-only JSONL ledger under `experiments/` and private/shared BM25 memory under `memory/`. The current loop evaluates and records candidate metrics; it does not yet automatically promote candidates into a final factor pool. Review and freeze the resulting pool before downstream comparison.
+The run writes an append-only JSONL ledger under `experiments/` and private/shared BM25 memory under `memory/`. The loop supports a bounded reviewer-guided revision cycle (one revision by default), revalidates revised formulas in Python, and records both the previous and revised candidate in the immutable ledger. It evaluates and records candidate metrics but does not yet automatically promote candidates into a final factor pool. Review and freeze the resulting pool before downstream comparison.
 
 See [single-agent loop](docs/single_agent_loop.md) and [OpenCode runtime](docs/opencode_runtime.md).
 

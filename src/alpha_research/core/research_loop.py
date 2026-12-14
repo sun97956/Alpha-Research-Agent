@@ -458,6 +458,7 @@ class ResearchLoop:
                     formula=candidate.formula,
                     born_at=candidate.submitted_at,
                     birth_period_end=task.data_as_of,
+                    expected_direction=candidate.expected_direction,
                 )
                 lifecycle_path = lifecycle_record_path(
                     self.lifecycle_root,
@@ -477,6 +478,7 @@ class ResearchLoop:
                         "status": lifecycle_record.status,
                         "born_at": lifecycle_record.born_at,
                         "birth_period_end": lifecycle_record.birth_period_end,
+                        "expected_direction": lifecycle_record.expected_direction,
                         "record_path": str(lifecycle_path),
                         "reason": "review_accepted_and_deterministic_evaluation_completed",
                     },

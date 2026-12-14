@@ -1,0 +1,83 @@
+# Alpha Research Agent
+
+**A multi-agent research system for hypothesis-driven quantitative factor discovery.**
+
+This repository is the V2 research framework. It separates agent-led research decisions from deterministic factor computation, statistical evaluation, experiment records, and downstream model assessment.
+
+> Status: initial scaffold. The architecture and experiment contracts are being established before the full agent workflow is implemented.
+
+## Research objective
+
+Study whether independent research agents, working from different hypotheses and research contexts, can discover factor pools with better and more robust out-of-sample information than:
+- the original seed factor pool;
+- a conventional non-LLM search baseline;
+- a single-agent researcher.
+
+The objective is not to maximize one in-sample IC. It is to test whether an auditable research loop can generate, test, explain, and improve hypotheses over repeated experiments.
+
+## Research loop
+
+`Research question → Hypothesis cards → Review → Factor construction → Deterministic evaluation → Result attribution → Memory update → Next research question`
+
+Agents propose and critique research. Python evaluation code computes factor values, labels, metrics, and experiment outcomes. The LLM does not calculate or decide numerical performance by itself.
+
+## Planned architecture
+
+| Layer | Responsibility |
+|---|---|
+| Research orchestration | Schedule research rounds, assign independent tasks, control budgets |
+| Research agents | Produce hypotheses and candidate factor formulas |
+| Reviewer | Check mechanism, novelty, formula validity, and falsification criteria |
+| Factor engine | Evaluate formulas deterministically against point-in-time data |
+| Evaluation | Compute IC, Rank IC, ICIR, statistical evidence, redundancy, and model increment |
+| Memory and lineage | Record hypotheses, attempts, failures, ancestry, and reusable findings |
+| Experiment registry | Make every run reproducible and traceable |
+
+See [architecture](docs/architecture.md) and [experiment protocol](docs/experiment_protocol.md).
+
+## Experimental comparison
+
+The intended comparison is:
+
+- **A — Seed baseline:** original frozen factor pool.
+- **B — Traditional search:** non-LLM or rule-based factor search under a controlled budget.
+- **C — Single agent:** one researcher agent.
+- **D — Multi-agent:** multiple independent researchers with distinct contexts or research specializations.
+
+All groups should use the same data version, factor evaluator, label, time boundaries, candidate budget, downstream model protocol, and evaluation metrics. Ablations will test the contribution of memory, reviewer, specialization, and result attribution.
+
+## Data and reproducibility
+
+Large raw data, derived Parquet datasets, caches, predictions, and model checkpoints are not committed to Git. Store data locally or in versioned releases, and record:
+- source and data-version identifiers;
+- file checksums;
+- point-in-time universe definition;
+- label and maturity rules;
+- train/validation/test boundaries;
+- configuration, code revision, random seed, and model parameters.
+
+The earlier `Alpha-Mining-Harness` repository remains the V1 implementation and a source of baseline code. This repository does not silently assume that all V1 code is already portable.
+
+## Current reference result
+
+A prior exploratory LightGBM evaluation on a 50-factor seed pool reported a 2020–2026 mean daily Rank IC of **0.01393** (ICIR **0.1397**, HAC t-stat with 20 lags **1.92**). The validation-period mean Rank IC (2017–2019) was **0.00668**. Some 2020–2026 results had been viewed before the protocol was finalized, so this is **exploratory OOS, not a pristine blind test**. It is a reference point, not evidence that the multi-agent method works.
+
+## Repository layout
+
+```text
+src/alpha_research/
+  agents/       # researcher, reviewer, analyst roles
+  core/         # orchestration and shared contracts
+  factor/       # formula construction and factor-pool lifecycle
+  evaluation/   # deterministic metrics and downstream models
+  memory/       # private/shared research memory
+  storage/      # experiment registry and artifact metadata
+configs/        # versioned experiment configurations
+docs/           # architecture, data, and protocol decisions
+experiments/    # frozen experiment reports and comparisons
+tests/          # unit and integration tests
+```
+
+## Development status
+
+See [roadmap](docs/roadmap.md). The first milestone is to establish stable schemas, data contracts, and a reproducible seed-pool baseline before implementing multi-agent orchestration.

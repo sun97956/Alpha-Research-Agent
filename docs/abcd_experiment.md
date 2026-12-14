@@ -87,7 +87,7 @@ python scripts/run_single_agent_round.py --data-dir ..\Alpha-Mining-Harness\data
 python scripts/export_round_candidates.py --ledger experiments/C/C-research-001/ledger.jsonl --output experiment_inputs/C_candidates.json
 ~~~
 
-候选报告中的状态是“待人工冻结”，并不表示因子已通过 OOS 验证。
+候选报告中的状态是“待人工冻结”，并不表示因子已通过 OOS 验证。单 Agent 运行还会在本轮 ledger 同目录自动写入 `summary.json`，其中包含 ledger 路径和 LLM 调用预算。
 
 ## 6. 运行 D：多 Agent
 
@@ -95,7 +95,7 @@ python scripts/export_round_candidates.py --ledger experiments/C/C-research-001/
 python scripts/run_multi_agent_round.py --data-dir ..\Alpha-Mining-Harness\data --seed-pool .\experiment_inputs\A_seed_pool.json --profiles configs/multi_agent.smoke.yaml --question "Which market mechanisms explain short-horizon cross-sectional returns?" --model provider/model --round-id D-research-001 --artifact-root experiments/D --memory-root memory/D --lifecycle-root lifecycles/D --candidate-budget 4 --evaluation-budget 4 --max-hypotheses-per-researcher 1 --candidates-per-hypothesis 2 --llm-call-budget 20 --load-end 2016-12-31 --data-as-of 2016-12-31 --start-date 2000-01-03 --end-date 2016-11-30
 ~~~
 
-当前 manager 按研究员顺序执行，不是并行执行。命令输出中的 researcher_results 包含每位研究员的 ledger_path。对每条 ledger 分别运行 export_round_candidates.py，输出为不同 JSON 文件，再合并：
+当前 manager 按研究员顺序执行，不是并行执行。命令输出中的 researcher_results 包含每位研究员的 ledger_path；此外，`experiments/D/D-research-001_summary.json` 会自动保存完整轮次 summary。对每条 ledger 分别运行 export_round_candidates.py，输出为不同 JSON 文件，再合并：
 
 ~~~powershell
 python scripts/export_round_candidates.py --ledger "第一位研究员的 ledger_path" --output experiment_inputs/D_researcher_1.json

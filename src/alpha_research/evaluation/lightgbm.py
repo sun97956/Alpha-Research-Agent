@@ -23,10 +23,11 @@ from alpha_research.factor.validation import FormulaConstraints, validate_formul
 
 @dataclass(frozen=True)
 class LightGBMConfig:
-    train_start: str = "2000-01-03"
-    train_end: str = "2016-11-30"
-    validation_start: str = "2017-01-03"
-    validation_end: str = "2019-11-29"
+    tuning_train_start: str = "2000-01-03"
+    tuning_train_end: str = "2012-11-30"
+    tuning_validation_start: str = "2013-01-02"
+    tuning_validation_end: str = "2016-11-30"
+    final_train_start: str = "2000-01-03"
     final_train_end: str = "2019-11-29"
     test_start: str = "2020-01-02"
     test_end: str = "2026-08-31"
@@ -62,20 +63,21 @@ class LightGBMConfig:
         if self.purge_trading_days < self.label_horizon + 1:
             raise ValueError("purge_trading_days must be at least horizon + 1")
         dates = [
-            pd.Timestamp(self.train_start),
-            pd.Timestamp(self.train_end),
-            pd.Timestamp(self.validation_start),
-            pd.Timestamp(self.validation_end),
+            pd.Timestamp(self.tuning_train_start),
+            pd.Timestamp(self.tuning_train_end),
+            pd.Timestamp(self.tuning_validation_start),
+            pd.Timestamp(self.tuning_validation_end),
+            pd.Timestamp(self.final_train_start),
             pd.Timestamp(self.final_train_end),
             pd.Timestamp(self.test_start),
             pd.Timestamp(self.test_end),
         ]
         if dates != sorted(dates):
             raise ValueError("train, validation, final-train, and test dates must be chronological")
-        if pd.Timestamp(self.train_end) >= pd.Timestamp(self.validation_start):
-            raise ValueError("initial train_end must be before validation_start")
-        if pd.Timestamp(self.validation_end) >= pd.Timestamp(self.test_start):
-            raise ValueError("validation_end must be before test_start")
+        if pd.Timestamp(self.tuning_train_end) >= pd.Timestamp(self.tuning_validation_start):
+            raise ValueError("tuning_train_end must be before tuning_validation_start")
+        if pd.Timestamp(self.tuning_validation_end) >= pd.Timestamp(self.test_start):
+            raise ValueError("tuning_validation_end must be before test_start")
         if pd.Timestamp(self.final_train_end) >= pd.Timestamp(self.test_start):
             raise ValueError("final_train_end must be before test_start")
 
@@ -106,7 +108,7 @@ class LightGBMEvaluationResult:
     validation_rows: int
     final_train_rows: int
     test_rows: int
-    validation_metrics: dict[str, Any]
+    tuning_validation_metrics: dict[str, Any]
     test_metrics: dict[str, Any]
     config: dict[str, Any]
 
@@ -148,6 +150,10 @@ def build_factor_feature_panel(
     raw_target_frame = context.forward_returns.reindex(
         index=dates, columns=assets
     ).replace([np.inf, -np.inf], np.nan)
+    universe_frame = context.universe_close.reindex(
+        index=dates, columns=assets
+    ).notna()
+    raw_target_frame = raw_target_frame.where(universe_frame)
     target_return = raw_target_frame.to_numpy(dtype=np.float32)
     target_rank = raw_target_frame.rank(
         axis=1,
@@ -176,6 +182,7 @@ def build_factor_feature_panel(
         values = formula_engine.eval_formula(formula, context.wide)
         values = values.reindex(index=dates, columns=assets)
         values = values.replace([np.inf, -np.inf], np.nan)
+        values = values.where(universe_frame)
         ranked = values.rank(axis=1, method="average", pct=True)
         feature_tensor[:, :, feature_index] = ranked.to_numpy(dtype=np.float32)
 
@@ -304,13 +311,22 @@ def run_lightgbm_evaluation(
 
     purged_train_end = _purged_signal_end(
         panel.dates,
-        settings.validation_start,
+        settings.tuning_validation_start,
         settings.purge_trading_days,
     )
-    initial_train_end = min(pd.Timestamp(settings.train_end), purged_train_end)
-    train_mask = _range_mask(panel, settings.train_start, str(initial_train_end.date()))
+    initial_train_end = min(
+        pd.Timestamp(settings.tuning_train_end),
+        purged_train_end,
+    )
+    train_mask = _range_mask(
+        panel,
+        settings.tuning_train_start,
+        str(initial_train_end.date()),
+    )
     valid_mask = _range_mask(
-        panel, settings.validation_start, settings.validation_end
+        panel,
+        settings.tuning_validation_start,
+        settings.tuning_validation_end,
     )
     if not train_mask.any() or not valid_mask.any():
         raise ValueError("train or validation split has no eligible rows")
@@ -346,7 +362,7 @@ def run_lightgbm_evaluation(
     )
     final_train_mask = _range_mask(
         panel,
-        settings.train_start,
+        settings.final_train_start,
         str(final_train_end.date()),
     )
     test_mask = _range_mask(panel, settings.test_start, settings.test_end)
@@ -366,8 +382,8 @@ def run_lightgbm_evaluation(
         panel,
         valid_mask,
         valid_predictions,
-        settings.validation_start,
-        settings.validation_end,
+        settings.tuning_validation_start,
+        settings.tuning_validation_end,
         settings,
     )
     test_summary = _summary_for_rows(
@@ -396,7 +412,7 @@ def run_lightgbm_evaluation(
         validation_rows=int(valid_mask.sum()),
         final_train_rows=int(final_train_mask.sum()),
         test_rows=int(test_mask.sum()),
-        validation_metrics=validation_summary.to_dict(),
+        tuning_validation_metrics=validation_summary.to_dict(),
         test_metrics=test_summary.to_dict(),
         config=asdict(settings),
     )

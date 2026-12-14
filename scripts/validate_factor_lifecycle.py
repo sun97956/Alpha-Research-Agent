@@ -22,7 +22,6 @@ from alpha_research.factor.lifecycle import (
     save_lifecycle_record,
 )
 
-
 VALIDATION_PERIODS = (
     ("2017", "2017-01-01", "2017-12-31"),
     ("2018", "2018-01-01", "2018-12-31"),

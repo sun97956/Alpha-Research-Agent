@@ -1,0 +1,75 @@
+project:
+  name: alpha-research-agent
+  version: "0.1.0"
+  timezone: UTC
+
+data:
+  # Keep raw and derived data outside Git. Set these paths locally.
+  root: ./data
+  panel: ./data/panel.parquet
+  securities: ./data/securities.parquet
+  membership_intervals: ./data/membership_intervals.parquet
+  benchmark: ./data/spy_benchmark.parquet
+  date_start: "2000-01-03"
+  date_end: "2026-09-30"
+  universe: sp500_point_in_time
+  security_id: permno
+
+label:
+  name: forward_return
+  horizon_trading_days: 20
+  definition: "close[t+21] / close[t+1] - 1"
+  signal_timing: after_signal_day_close
+
+time_split:
+  research_train:
+    start: "2000-01-03"
+    end: "2019-12-31"
+  validation:
+    start: "2017-01-03"
+    end: "2019-11-29"
+  exploratory_test:
+    start: "2020-01-02"
+    end: "2026-08-31"
+  purge_trading_days: 21
+  blind_test_available: false
+  note: "The 2020-2026 period has been viewed in earlier exploratory runs."
+
+research:
+  hypotheses_per_round: 4
+  candidates_per_hypothesis: 3
+  max_formula_operators: 15
+  max_rolling_window: 252
+  require_falsification_criteria: true
+  require_expected_direction: true
+
+agents:
+  # Model names and credentials are local overrides, never committed.
+  runtime: opencode
+  researcher_roles:
+    - momentum_and_trend
+    - reversal_and_behavior
+    - liquidity_and_trading_activity
+    - risk_and_volatility
+  reviewer_enabled: true
+  analyst_enabled: true
+  independent_contexts: true
+
+evaluation:
+  primary_metric: mean_daily_rank_ic
+  secondary_metrics:
+    - icir
+    - hac_tstat
+    - coverage
+    - redundancy
+    - incremental_rank_ic
+  hac_max_lag: 20
+  min_cross_section_size: 30
+  correlation_threshold: 0.80
+  downstream_model: lightgbm
+  random_seed: 42
+
+budgets:
+  max_candidates_per_round: 12
+  max_llm_calls_per_round: 60
+  max_tool_calls_per_round: 120

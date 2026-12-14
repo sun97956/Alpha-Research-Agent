@@ -4,7 +4,7 @@
 
 This is the V2 repository. It separates LLM research decisions from deterministic factor computation, statistical evaluation, experiment records, and downstream LightGBM assessment.
 
-<badge>Current stage: single-agent MVP</badge>
+**Current stage:** single-agent MVP.
 
 The single-agent path is implemented and tested with stubs. OpenCode adapters are available, but a live provider/model run and a full run against the V1 Parquet release are still pending. Multi-agent scheduling and controlled A/B/C/D experiments are not yet implemented.
 

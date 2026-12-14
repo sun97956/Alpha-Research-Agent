@@ -30,8 +30,8 @@ Groups C and D have bounded execution entry points. Group D currently runs resea
 | Period | Use |
 |---|---|
 | 2000–2012 | LightGBM iteration-count tuning train |
-| 2013–2016 | LightGBM tuning validation; factor research/screening history |
-| 2000–2016 | Agent factor research and candidate screening |
+| 2013–2016 | LightGBM tuning validation |
+| 2000–2015 | Agent factor research and candidate screening |
 | 2017–2019 | Factor-pool validation, then pool freeze |
 | 2000–2019 | Final downstream LightGBM training |
 | 2020–2026-08-31 | Exploratory out-of-sample evaluation |
@@ -95,10 +95,10 @@ python scripts/run_multi_agent_round.py \
   --max-hypotheses-per-researcher 1 \
   --candidates-per-hypothesis 2 \
   --llm-call-budget 20 \
-  --load-end 2016-12-31 \
-  --data-as-of 2016-12-31 \
+  --load-end 2015-12-31 \
+  --data-as-of 2015-12-31 \
   --start-date 2000-01-03 \
-  --end-date 2016-11-30 \
+  --end-date 2015-11-30 \
   --artifact-root experiments/smoke \
   --memory-root memory/smoke \
   --lifecycle-root lifecycles/smoke \
@@ -126,7 +126,7 @@ python scripts/run_single_agent_round.py \
   --round-id reversal-round-001
 ```
 
-By default, the Researcher can only see data through 2016-12-31, and candidate signal dates end at 2016-11-30. The active V1 seed factors are supplied to the model. Formula whitelist, maximum 15 operator calls, maximum 252-day rolling windows, duplicate checks, and expected-direction consistency are enforced in Python before Reviewer calls.
+By default, the Researcher can only see data through 2015-12-31, and candidate signal dates end at 2015-11-30. The active V1 seed factors are supplied to the model. Formula whitelist, maximum 15 operator calls, maximum 252-day rolling windows, duplicate checks, and expected-direction consistency are enforced in Python before Reviewer calls.
 
 The run writes an append-only JSONL ledger under `experiments/` and private/shared BM25 memory under `memory/`. The loop supports a bounded reviewer-guided revision cycle (one revision by default), revalidates revised formulas in Python, and records both the previous and revised candidate in the immutable ledger. A completed accepted evaluation initializes the candidate as PROVISIONAL. Subsequent non-overlapping post-birth OOS blocks update its lifecycle record; only ACTIVE records can enter the frozen discovered-pool export. See [factor lifecycle policy](docs/factor_lifecycle.md).
 

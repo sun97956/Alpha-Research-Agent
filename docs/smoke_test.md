@@ -73,10 +73,10 @@ python scripts/run_multi_agent_round.py \
   --max-hypotheses-per-researcher 1 \
   --candidates-per-hypothesis 2 \
   --llm-call-budget 20 \
-  --load-end 2016-12-31 \
-  --data-as-of 2016-12-31 \
+  --load-end 2015-12-31 \
+  --data-as-of 2015-12-31 \
   --start-date 2000-01-03 \
-  --end-date 2016-11-30 \
+  --end-date 2015-11-30 \
   --artifact-root experiments/smoke \
   --memory-root memory/smoke \
   --lifecycle-root lifecycles/smoke \

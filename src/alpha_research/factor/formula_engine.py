@@ -445,8 +445,10 @@ def eval_formula(expr, wide):
 # ============================================================
 # 程序检查：白名单
 # ============================================================
-def check_whitelist(expr):
-    """公式用到的算子与字段必须全部在清单内。返回 (是否通过, 超清单的名单)。"""
+def check_whitelist(expr, allow_static_sector=None):
+    """Check operators and fields; static sector operators require explicit opt-in."""
+    if allow_static_sector is None:
+        allow_static_sector = ALLOW_STATIC_SECTOR
     try:
         tree = ast.parse(expr, mode="eval")
     except SyntaxError as e:
@@ -462,7 +464,7 @@ def check_whitelist(expr):
         elif isinstance(node, ast.Name) and id(node) not in func_ids:
             if node.id not in FIELDS:
                 bad.append(f"字段 {node.id}")
-    if not ALLOW_STATIC_SECTOR:
+    if not allow_static_sector:
         sector_calls = {
             n.func.id for n in ast.walk(tree)
             if isinstance(n, ast.Call)

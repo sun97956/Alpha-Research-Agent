@@ -167,14 +167,14 @@ def test_research_loop_persists_analyst_memory(tmp_path):
     from alpha_research.memory.store import MemoryStore
 
     class MemoryAnalyst:
-        def analyze(self, hypothesis, candidate, review, metrics):
+        def analyze(self, hypothesis, candidate, review, metrics, round_id):
             return ResearchMemoryEntry(
                 memory_id="MEM-001",
                 owner_id=candidate.researcher_id,
                 visibility="private",
                 entry_type="lesson",
                 content="Short-term reversal should be conditioned on abnormal selling.",
-                source_experiment_ids=("round-memory",),
+                source_experiment_ids=(round_id,),
             )
 
     evaluator = CountingEvaluator()

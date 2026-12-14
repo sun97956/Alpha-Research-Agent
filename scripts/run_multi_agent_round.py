@@ -200,7 +200,16 @@ def main() -> int:
         round_id=chosen_round_id,
         existing_formulas=tuple(factor.formula for factor in seed_factors),
     )
-    print(json.dumps(asdict(result), ensure_ascii=False, indent=2))
+    summary = asdict(result)
+    summary.update(
+        {
+            "candidate_count": result.candidate_count,
+            "evaluated_count": result.evaluated_count,
+            "accepted_count": result.accepted_count,
+            "memory_update_count": result.memory_update_count,
+        }
+    )
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
     print(f"Researchers: {len(profiles)}")
     print(f"Seed factors loaded: {len(seed_factors)} from {Path(args.seed_pool).resolve()}")
     print(f"Experiment artifacts: {Path(args.artifact_root).resolve()}")

@@ -57,6 +57,8 @@ class MultiAgentRoundResult:
     researcher_results: tuple[ResearchRoundResult, ...]
     researcher_summaries: tuple[ResearcherRoundSummary, ...]
     requested_scope_count: int
+    assigned_scope_count: int
+    assigned_scope_coverage: float
     covered_scope_count: int
     scope_coverage: float
     unique_formula_count: int
@@ -267,9 +269,15 @@ class MultiAgentResearchManager:
 
         formula_owners: dict[str, set[str]] = defaultdict(set)
         researcher_summaries: list[ResearcherRoundSummary] = []
-        covered_scopes = {
+        assigned_scopes = {
             scope
             for assignment in assignments
+            for scope in assignment.task.scope
+        }
+        covered_scopes = {
+            scope
+            for assignment, result in zip(assignments, results, strict=True)
+            if result.hypothesis_count > 0
             for scope in assignment.task.scope
         }
         for assignment, result in zip(assignments, results, strict=True):
@@ -331,6 +339,12 @@ class MultiAgentResearchManager:
             researcher_results=tuple(results),
             researcher_summaries=tuple(researcher_summaries),
             requested_scope_count=len(requested_scopes),
+            assigned_scope_count=len(requested_scopes & assigned_scopes),
+            assigned_scope_coverage=(
+                len(requested_scopes & assigned_scopes) / len(requested_scopes)
+                if requested_scopes
+                else 0.0
+            ),
             covered_scope_count=len(requested_scopes & covered_scopes),
             scope_coverage=(
                 len(requested_scopes & covered_scopes) / len(requested_scopes)

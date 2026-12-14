@@ -86,7 +86,6 @@ class OpenCodeResearcher:
                 "title",
                 "economic_mechanism",
                 "expected_direction",
-                "target_definition",
                 "falsification_criteria",
                 "novelty_claim",
                 "evidence_refs",
@@ -102,8 +101,10 @@ class OpenCodeResearcher:
                 "research question. Use only facts supplied in the input. Do not claim "
                 "that any hypothesis has empirical support unless the input contains "
                 "that evidence. expected_direction must be +1 or -1 relative to the "
-                "provided target. Each hypothesis must include at least one concrete "
-                "falsification criterion. Return at most the stated budget of cards."
+                "provided target. Use the exact target_definition supplied in the task; "
+                "do not change the label horizon or return convention. Each hypothesis "
+                "must include at least one concrete falsification criterion. Return at "
+                "most the stated budget of cards."
             ),
         )
         records = _list_payload(data, "hypotheses")
@@ -122,9 +123,7 @@ class OpenCodeResearcher:
                     expected_direction=_signed_direction(
                         item.get("expected_direction"), "expected_direction"
                     ),
-                    target_definition=_string(
-                        item.get("target_definition"), "target_definition"
-                    ),
+                    target_definition=task.target_definition,
                     falsification_criteria=_string_tuple(
                         item.get("falsification_criteria"), "falsification_criteria"
                     ),

@@ -9,12 +9,10 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
+from alpha_research.evaluation import append_validation_observations
 from alpha_research.evaluation.context import (
     evaluate_formula_in_context,
     load_evaluation_context,
-)
-from alpha_research.evaluation.lifecycle_validation import (
-    append_validation_observations,
 )
 from alpha_research.factor.catalog import load_seed_catalog
 from alpha_research.factor.lifecycle import (

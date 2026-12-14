@@ -25,7 +25,7 @@ from alpha_research.evaluation.lightgbm import (
     run_lightgbm_evaluation,
     save_lightgbm_result,
 )
-from alpha_research.factor.catalog import load_seed_catalog, SeedFactor
+from alpha_research.factor.catalog import SeedFactor, load_seed_catalog
 
 
 REQUIRED_DATA_FILES = (

@@ -18,18 +18,24 @@
 - [x] Implement formula whitelist, operator-count, and rolling-window validation.
 - [x] Implement daily Rank IC, ICIR, coverage, and Newey-West HAC t-statistics.
 - [x] Add an end-to-end formula evaluation runner and CLI.
-- [ ] Add data manifest/checksum validation and an integration test against the full Parquet dataset.
+- [x] Add tests for formula evaluation, label timing, Rank IC, HAC, and membership intervals.
+- [ ] Add full-data integration test and source-file checksum validation.
 - [ ] Verify point-in-time sector classification before enabling sector operators.
 
 **Exit criterion:** the same config and data version produce the same factor values, labels, metrics, and experiment record.
 
 ## Milestone 2 — Single-agent research loop
 
-- [ ] Define a round-level research state machine.
-- [ ] Build a researcher that proposes hypotheses before formulas.
-- [ ] Add reviewer checks and deterministic formula validation.
-- [ ] Add result attribution and evidence-linked memory updates.
-- [ ] Run a fixed-budget single-agent baseline.
+- [x] Define structured hypothesis, candidate, review, and metric contracts.
+- [x] Add a bounded single-round ResearchLoop with injected role interfaces.
+- [x] Add candidate/review/evaluation budget enforcement.
+- [x] Add append-only per-round JSONL event journal.
+- [x] Add unit tests for accept/reject flow, budget behavior, and event records.
+- [ ] Add a real LLM-backed researcher/factor-builder adapter.
+- [ ] Add automatic revise-and-resubmit flow.
+- [ ] Add reusable private/shared memory retrieval and evidence-linked memory ranking.
+- [ ] Add a ResultAnalyst implementation and test memory update quality.
+- [ ] Run a fixed-budget single-agent baseline with actual model calls.
 
 **Exit criterion:** every candidate has a pre-test hypothesis, review outcome, deterministic result, and follow-up record.
 
@@ -38,8 +44,9 @@
 - [ ] Implement role-specific research contexts.
 - [ ] Isolate private memory during independent proposal generation.
 - [ ] Add shared memory only at a defined stage.
-- [ ] Add manager scheduling and budget enforcement.
+- [ ] Add manager scheduling and budget enforcement across researchers.
 - [ ] Record exact context visibility and agent lineage.
+- [ ] Compare independent submissions before and after collaboration.
 
 **Exit criterion:** independent agents demonstrably receive distinct information and produce separately traceable submissions.
 

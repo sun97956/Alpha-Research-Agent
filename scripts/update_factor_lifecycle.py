@@ -4,7 +4,8 @@ import argparse
 import json
 from pathlib import Path
 
-from alpha_research.factor.lifecycle import (\n    OOSObservation,
+from alpha_research.factor.lifecycle import (
+    OOSObservation,
     apply_oos_observation,
     load_lifecycle_record,
     save_lifecycle_record,

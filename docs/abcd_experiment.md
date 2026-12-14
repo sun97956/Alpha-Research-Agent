@@ -121,7 +121,7 @@ D 组：
 python scripts/validate_factor_lifecycle.py --data-dir ..\Alpha-Mining-Harness\data --candidate-pool experiment_inputs/D_candidates.json --records-dir lifecycles/D --output-records-dir lifecycles/validated/D --output-pool experiment_inputs/D_frozen.json --output-report results/D_validation.json
 ~~~
 
-只有 ACTIVE 因子会进入冻结池。零个 ACTIVE 因子是可能的实验结果，不应通过降低阈值来“修复”。此时该组没有可用于最终模型评估的有效因子池，必须如实记录。
+只有 ACTIVE 因子会进入冻结池。零个 ACTIVE 因子是可能的实验结果，不应通过降低阈值来“修复”。此时该组没有可用于最终模型评估的有效因子池。统一对照脚本仍会生成报告，将该组标记为 skipped，并跳过无法形成四组等量特征的 matched comparison；manifest 状态会是 `completed_with_skips`，不能把它解释成完整四组比较结论。
 
 年度证据按出生日期之后的时间顺序追加。相同 period 和相同指标可安全重跑；同一 period 的指标发生变化会报错，避免静默改写证据。验证输出记录保存在独立目录，避免与原始 PROVISIONAL 生命周期记录混在一起。
 

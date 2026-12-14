@@ -43,6 +43,8 @@ SUMMARY_FIELDS = (
     "group",
     "group_name",
     "mode",
+    "status",
+    "skip_reason",
     "feature_count",
     "best_iteration",
     "test_rows",
@@ -103,10 +105,10 @@ def _load_groups(args: argparse.Namespace) -> dict[str, tuple[SeedFactor, ...]]:
         if not path.is_file():
             raise FileNotFoundError(f"group {group} pool not found: {path}")
         factors = load_seed_catalog(path, active_only=True)
-        if not factors:
+        if not factors and group in ("A", "B"):
             raise ValueError(
-                f"group {group} has no active factors in {path}; "
-                "C/D pools must first pass lifecycle validation and be frozen"
+                f"baseline group {group} has no active factors in {path}; "
+                "the A and B reference pools must be non-empty"
             )
         groups[group] = factors
     return groups
@@ -157,6 +159,8 @@ def _result_row(
         "group": group,
         "group_name": GROUP_NAMES[group],
         "mode": mode,
+        "status": "completed",
+        "skip_reason": None,
         "feature_count": feature_count,
         "best_iteration": result.best_iteration,
         "test_rows": result.test_rows,
@@ -171,7 +175,33 @@ def _result_row(
     }
 
 
-def _write_summary(output_dir: Path, rows: list[dict[str, Any]]) -> None:
+def _skipped_result_row(
+    group: str,
+    mode: str,
+    feature_count: int,
+    reason: str,
+) -> dict[str, Any]:
+    return {
+        "group": group,
+        "group_name": GROUP_NAMES[group],
+        "mode": mode,
+        "status": "skipped",
+        "skip_reason": reason,
+        "feature_count": feature_count,
+        "best_iteration": None,
+        "test_rows": 0,
+        "mean_rank_ic": None,
+        "icir": None,
+        "hac_tstat": None,
+        "positive_ic_day_rate": None,
+        "coverage": None,
+        "metrics_path": None,
+        "predictions_path": None,
+        "reused_full_result": False,
+    }
+
+
+def _write_summary(output_dir: Path, rows: list[dict[str, Any]]) -> None
     _write_json(output_dir / "comparison_summary.json", {"runs": rows})
     with (output_dir / "comparison_summary.csv").open(
         "w", newline="", encoding="utf-8-sig"
@@ -298,6 +328,9 @@ def main() -> int:
                 "pool_path": str(pool_paths[group]),
                 "pool_sha256": _sha256(pool_paths[group]),
                 "factor_count": len(groups[group]),
+                "availability": (
+                    "available" if groups[group] else "no_active_factors"
+                ),
             }
             for group in ("A", "B", "C", "D")
         },
@@ -319,6 +352,7 @@ def main() -> int:
     manifest_path = output_dir / "experiment_manifest.json"
     _write_json(manifest_path, manifest)
     completed_rows: list[dict[str, Any]] = []
+    summary_rows: list[dict[str, Any]] = []
 
     try:
         context = load_evaluation_context(
@@ -336,13 +370,17 @@ def main() -> int:
             formulas_by_group[group] = {
                 factor.factor_id: factor.formula for factor in factors
             }
-            validation_rows = _validation_rows(
-                factors=factors,
-                context=context,
-                start=args.validation_start,
-                end=args.validation_end,
-                min_cross_section=args.min_cross_section,
-                hac_lags=args.hac_lags,
+            validation_rows = (
+                _validation_rows(
+                    factors=factors,
+                    context=context,
+                    start=args.validation_start,
+                    end=args.validation_end,
+                    min_cross_section=args.min_cross_section,
+                    hac_lags=args.hac_lags,
+                )
+                if factors
+                else []
             )
             validation_by_group[group] = validation_rows
             eligible_counts[group] = len(
@@ -356,6 +394,9 @@ def main() -> int:
                     "validation_start": args.validation_start,
                     "validation_end": args.validation_end,
                     "factor_count": len(factors),
+                    "validation_status": (
+                        "completed" if factors else "skipped_no_active_factors"
+                    ),
                     "eligible_factor_count": eligible_counts[group],
                     "factors": validation_rows,
                 },
@@ -363,43 +404,71 @@ def main() -> int:
             manifest["last_completed_stage"] = f"validation_{group}"
             _write_json(manifest_path, manifest)
 
-        matched_count = (
+        matched_requested = args.evaluation_mode in ("matched", "both")
+        requested_count = (
             args.matched_factor_count
             if args.matched_factor_count is not None
             else min(eligible_counts.values())
         )
-        if matched_count < 1:
-            raise ValueError(
-                "at least one factor per group must pass validation day-count "
-                "and coverage requirements for matched comparison"
+        matched_skip_reason = None
+        if not matched_requested:
+            matched_skip_reason = "matched_comparison_not_requested"
+        elif requested_count < 1:
+            matched_skip_reason = (
+                "no common matched factor count: at least one group has no "
+                "eligible active factors in the validation period"
+            )
+        elif any(count < requested_count for count in eligible_counts.values()):
+            matched_skip_reason = (
+                f"requested {requested_count} matched factors but eligible counts "
+                f"are {eligible_counts}"
             )
 
-        matched_ids = {
-            group: select_matched_factor_ids(validation_by_group[group], matched_count)
-            for group in ("A", "B", "C", "D")
-        }
-        matched_formulas = {
-            group: {
-                factor_id: formulas_by_group[group][factor_id]
-                for factor_id in matched_ids[group]
+        matched_count = 0 if matched_skip_reason else requested_count
+        matched_ids: dict[str, tuple[str, ...]] = {}
+        matched_formulas: dict[str, dict[str, str]] = {}
+        if matched_count:
+            matched_ids = {
+                group: select_matched_factor_ids(
+                    validation_by_group[group],
+                    matched_count,
+                )
+                for group in ("A", "B", "C", "D")
             }
-            for group in ("A", "B", "C", "D")
-        }
+            matched_formulas = {
+                group: {
+                    factor_id: formulas_by_group[group][factor_id]
+                    for factor_id in matched_ids[group]
+                }
+                for group in ("A", "B", "C", "D")
+            }
+
         _write_json(
             output_dir / "matched_factor_selection.json",
             {
                 "matched_factor_count": matched_count,
+                "matched_comparison_status": (
+                    "available" if matched_count else "skipped"
+                ),
+                "skip_reason": matched_skip_reason,
+                "eligible_factor_counts": eligible_counts,
                 "selection_period": [args.validation_start, args.validation_end],
                 "selection_metric": "directional_mean_rank_ic",
                 "selection": {
-                    group: list(matched_ids[group]) for group in ("A", "B", "C", "D")
+                    group: list(matched_ids.get(group, ()))
+                    for group in ("A", "B", "C", "D")
                 },
             },
         )
         manifest["matched_factor_count"] = matched_count
         manifest["matched_factor_ids"] = {
-            group: list(matched_ids[group]) for group in ("A", "B", "C", "D")
+            group: list(matched_ids.get(group, ()))
+            for group in ("A", "B", "C", "D")
         }
+        manifest["matched_comparison_status"] = (
+            "available" if matched_count else "skipped"
+        )
+        manifest["matched_comparison_skip_reason"] = matched_skip_reason
         _write_json(manifest_path, manifest)
 
         for group in ("A", "B", "C", "D"):
@@ -407,9 +476,29 @@ def main() -> int:
             if args.evaluation_mode in ("full", "both"):
                 modes.append(("full", formulas_by_group[group]))
             if args.evaluation_mode in ("matched", "both"):
-                modes.append(("matched", matched_formulas[group]))
+                modes.append(("matched", matched_formulas.get(group, {})))
 
             for mode, formulas in modes:
+                if not formulas:
+                    reason = (
+                        matched_skip_reason
+                        if mode == "matched" and matched_skip_reason
+                        else "group_has_no_active_factors"
+                    )
+                    row = _skipped_result_row(
+                        group=group,
+                        mode=mode,
+                        feature_count=0,
+                        reason=reason,
+                    )
+                    summary_rows.append(row)
+                    manifest["skipped_model_runs"] = [
+                        item for item in summary_rows if item["status"] == "skipped"
+                    ]
+                    _write_summary(output_dir, summary_rows)
+                    _write_json(manifest_path, manifest)
+                    continue
+
                 result, predictions = run_lightgbm_evaluation(
                     context=context,
                     factor_formulas=formulas,
@@ -430,14 +519,20 @@ def main() -> int:
                     predictions_path=predictions_path,
                 )
                 completed_rows.append(row)
+                summary_rows.append(row)
                 manifest["completed_model_runs"] = completed_rows
                 manifest["last_completed_stage"] = f"model_{group}_{mode}"
-                _write_summary(output_dir, completed_rows)
+                _write_summary(output_dir, summary_rows)
                 _write_json(manifest_path, manifest)
 
-        manifest["status"] = "completed"
+        has_skips = any(item["status"] == "skipped" for item in summary_rows)
+        manifest["status"] = "completed_with_skips" if has_skips else "completed"
         manifest["finished_at"] = datetime.now(UTC).isoformat()
-        _write_summary(output_dir, completed_rows)
+        manifest["completed_model_runs"] = completed_rows
+        manifest["skipped_model_runs"] = [
+            item for item in summary_rows if item["status"] == "skipped"
+        ]
+        _write_summary(output_dir, summary_rows)
         _write_json(manifest_path, manifest)
         print(
             json.dumps(
@@ -446,6 +541,7 @@ def main() -> int:
                     "experiment_dir": str(output_dir),
                     "matched_factor_count": matched_count,
                     "completed_model_runs": completed_rows,
+                    "skipped_model_runs": manifest["skipped_model_runs"],
                 },
                 ensure_ascii=False,
                 indent=2,
@@ -458,7 +554,10 @@ def main() -> int:
         manifest["error_type"] = type(exc).__name__
         manifest["error_message"] = str(exc)
         manifest["completed_model_runs"] = completed_rows
-        _write_summary(output_dir, completed_rows)
+        manifest["skipped_model_runs"] = [
+            item for item in summary_rows if item["status"] == "skipped"
+        ]
+        _write_summary(output_dir, summary_rows)
         _write_json(manifest_path, manifest)
         raise
 

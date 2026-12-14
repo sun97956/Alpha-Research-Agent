@@ -175,6 +175,8 @@ def test_manager_freezes_shared_context_and_isolates_private_memory(tmp_path):
     assert result.evaluated_count == 2
     assert result.memory_update_count == 2
     assert result.requested_scope_count == 2
+    assert result.assigned_scope_count == 2
+    assert result.assigned_scope_coverage == 1.0
     assert result.covered_scope_count == 2
     assert result.scope_coverage == 1.0
     assert result.unique_formula_count == 2

@@ -63,6 +63,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--min-cross-section", type=int, default=30)
     parser.add_argument("--hac-lags", type=int, default=20)
     parser.add_argument("--timeout-seconds", type=int, default=300)
+    parser.add_argument("--llm-call-budget", type=int, default=64)
     parser.add_argument("--artifact-root", default="experiments")
     parser.add_argument("--memory-root", default="memory")
     parser.add_argument("--lifecycle-root", default="lifecycles")
@@ -157,6 +158,7 @@ def main() -> int:
         cwd=project_dir,
         timeout_seconds=args.timeout_seconds,
         archived=True,
+        max_calls=args.llm_call_budget,
     )
     seed_factors = load_seed_catalog(args.seed_pool, active_only=True)
     if not seed_factors:
@@ -207,10 +209,13 @@ def main() -> int:
             "evaluated_count": result.evaluated_count,
             "accepted_count": result.accepted_count,
             "memory_update_count": result.memory_update_count,
+            "llm_invocation_count": cli.call_count,
+            "llm_invocation_budget": cli.max_calls,
         }
     )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     print(f"Researchers: {len(profiles)}")
+    print(f"LLM invocations: {cli.call_count}/{cli.max_calls}")
     print(f"Seed factors loaded: {len(seed_factors)} from {Path(args.seed_pool).resolve()}")
     print(f"Experiment artifacts: {Path(args.artifact_root).resolve()}")
     print(f"Lifecycle records: {Path(args.lifecycle_root).resolve()}")

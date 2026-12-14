@@ -74,6 +74,7 @@ class FactorCandidate:
     formula: str
     parent_factor_ids: tuple[str, ...] = ()
     method_tags: tuple[str, ...] = ()
+    expected_direction: int = 1
     rationale: str = ""
     submitted_at: str = field(
         default_factory=lambda: datetime.now(UTC).isoformat()
@@ -82,6 +83,8 @@ class FactorCandidate:
     def __post_init__(self) -> None:
         for name in ("candidate_id", "hypothesis_id", "researcher_id", "formula", "submitted_at"):
             _require_text(name, getattr(self, name))
+        if self.expected_direction not in (-1, 1):
+            raise ValueError("candidate expected_direction must be -1 or +1")
 
     @property
     def formula_sha256(self) -> str:

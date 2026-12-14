@@ -5,8 +5,8 @@ from alpha_research.core.schemas import (
     HypothesisCard,
     MetricValue,
     ResearchMemoryEntry,
-    ReviewDecision,
     ResearchTask,
+    ReviewDecision,
 )
 
 

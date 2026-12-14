@@ -6,6 +6,7 @@ The module is deterministic and does not call an LLM.
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path

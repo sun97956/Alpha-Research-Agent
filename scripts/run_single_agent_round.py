@@ -31,10 +31,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--data-dir", required=True, help="Directory containing V1 Parquet data")
     parser.add_argument(
         "--seed-pool",
-        default=None,
+        required=True,
         help=(
-            "Optional V1 population JSON; active formulas, IDs, families, and "
-            "meanings are supplied to agents."
+            "V1 population JSON (e.g. ../Alpha-Mining-Harness/population.json); "
+            "its active formulas, IDs, families, and meanings seed the research."
         ),
     )
     parser.add_argument("--question", required=True, help="Research question for this round")
@@ -149,11 +149,9 @@ def main() -> int:
         formula_constraints=constraints,
     )
     memory_store = MemoryStore(args.memory_root)
-    seed_factors = (
-        load_seed_catalog(args.seed_pool, active_only=True)
-        if args.seed_pool
-        else ()
-    )
+    seed_factors = load_seed_catalog(args.seed_pool, active_only=True)
+    if not seed_factors:
+        raise ValueError("seed pool contains no active factors; refusing an unanchored run")
 
     result = loop.run_round(
         task=task,
@@ -180,7 +178,7 @@ def main() -> int:
         existing_formulas=[factor.formula for factor in seed_factors],
     )
     print(json.dumps(asdict(result), ensure_ascii=False, indent=2))
-    print(f"Seed factors loaded: {len(seed_factors)}")
+    print(f"Seed factors loaded: {len(seed_factors)} from {Path(args.seed_pool).resolve()}")
     print(f"Round ledger: {result.ledger_path}")
     return 0
 

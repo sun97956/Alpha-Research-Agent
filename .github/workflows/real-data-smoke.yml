@@ -30,14 +30,14 @@ jobs:
             https://github.com/sun97956/Alpha-Mining-Harness/releases/download/data/data.zip \
             --output "$RUNNER_TEMP/data.zip"
           unzip -q "$RUNNER_TEMP/data.zip" -d "$RUNNER_TEMP/alpha-data-unpack"
-          curl --fail --location --retry 3 \\
-            https://raw.githubusercontent.com/sun97956/Alpha-Mining-Harness/main/population.json \\
-            --output "$RUNNER_TEMP/population.json"
+          curl --fail --location --retry 3 https://raw.githubusercontent.com/sun97956/Alpha-Mining-Harness/main/population.json --output "$RUNNER_TEMP/population.json"
           python - <<'PY'
           from pathlib import Path
+          import os
           import shutil
-          root = Path("${{ runner.temp }}") / "alpha-data-unpack"
-          target = Path("${{ runner.temp }}") / "alpha-data"
+          temp = Path(os.environ["RUNNER_TEMP"])
+          root = temp / "alpha-data-unpack"
+          target = temp / "alpha-data"
           required = {"panel.parquet", "securities.parquet", "membership_intervals.parquet", "spy_benchmark.parquet"}
           candidates = [p.parent for p in root.rglob("panel.parquet") if required.issubset({x.name for x in p.parent.glob("*.parquet")})]
           if len(candidates) != 1:

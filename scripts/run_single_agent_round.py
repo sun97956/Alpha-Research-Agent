@@ -32,7 +32,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--seed-pool",
         default=None,
-        help="Optional V1 population JSON; active formulas/IDs/families/meanings are supplied to agents",
+        help=(
+            "Optional V1 population JSON; active formulas, IDs, families, and meanings "
+            "are supplied to agents."
+        ),
     )
     parser.add_argument("--question", required=True, help="Research question for this round")
     parser.add_argument(
@@ -44,13 +47,29 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--researcher-id", default="researcher-01")
     parser.add_argument("--budget-id", default="single-agent-v1")
     parser.add_argument("--round-id", default=None)
-    parser.add_argument("--model", default=None, help="Optional OpenCode model ID: provider/model")
+    parser.add_argument(
+        "--model",
+        default=None,
+        help="Optional OpenCode model ID: provider/model",
+    )
     parser.add_argument("--opencode-bin", default="opencode")
-    parser.add_argument("--project-dir", default=".", help="Project root containing .opencode/agents")
-    parser.add_argument("--load-end", default="2019-12-31")
+    parser.add_argument(
+        "--project-dir",
+        default=".",
+        help="Project root containing .opencode/agents",
+    )
+    parser.add_argument(
+        "--load-end",
+        default="2016-12-31",
+        help="Last market-data date visible to this research round",
+    )
     parser.add_argument("--data-as-of", default=None)
     parser.add_argument("--start-date", default="2000-01-03")
-    parser.add_argument("--end-date", default="2019-11-29")
+    parser.add_argument(
+        "--end-date",
+        default="2016-11-30",
+        help="Last signal date used for candidate selection (keep 2017-2019 for validation)",
+    )
     parser.add_argument("--horizon", type=int, default=20)
     parser.add_argument("--max-hypotheses", type=int, default=4)
     parser.add_argument("--max-candidates", type=int, default=8)
@@ -127,6 +146,7 @@ def main() -> int:
             max_candidates=args.max_candidates,
             max_evaluations=args.max_evaluations,
         ),
+        formula_constraints=constraints,
     )
     memory_store = MemoryStore(args.memory_root)
     seed_factors = (
@@ -157,6 +177,7 @@ def main() -> int:
         memory_store=memory_store,
         memory_limit=args.memory_limit,
         round_id=args.round_id,
+        existing_formulas=[factor.formula for factor in seed_factors],
     )
     print(json.dumps(asdict(result), ensure_ascii=False, indent=2))
     print(f"Seed factors loaded: {len(seed_factors)}")

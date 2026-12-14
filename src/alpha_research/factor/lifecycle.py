@@ -79,7 +79,7 @@ class LifecyclePolicy:
     activation_positive_ratio: float = 2 / 3
     activation_hac_t_min: float = 1.96
     quarantine_consecutive_negative_periods: int = 2
-    retire_additional_negative_periods: int = 3
+    retire_consecutive_negative_periods: int = 3
     recovery_positive_periods: int = 3
 
     def __post_init__(self) -> None:
@@ -162,7 +162,7 @@ def apply_oos_observation(
     if updated.status == "RETIRED":
         return updated
     if updated.status == "QUARANTINE":
-        if consecutive_negative >= policy.retire_additional_negative_periods:
+        if consecutive_negative >= policy.retire_consecutive_negative_periods:
             return _transition(updated, "RETIRED", "persistent_negative_oos_evidence")
         if consecutive_positive >= policy.recovery_positive_periods:
             return _transition(updated, "WATCH", "repeated_positive_oos_recovery")

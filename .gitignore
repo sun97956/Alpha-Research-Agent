@@ -45,3 +45,15 @@ build/
 .DS_Store
 .idea/
 .vscode/
+
+
+# Local research state and generated round artifacts
+/memory/
+/experiments/*
+!/experiments/README.md
+/results/*
+!/results/README.md
+
+# Local OpenCode provider/project configuration (keep tracked role profiles)
+/.opencode/opencode.json
+/.opencode/opencode.jsonc

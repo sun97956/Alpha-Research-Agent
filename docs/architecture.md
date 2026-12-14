@@ -153,3 +153,12 @@ The first memory implementation stores private and shared entries in separate ap
 The optional ResultAnalyst protocol can return an evidence-linked ResearchMemoryEntry. The research loop checks private ownership and requires the current round ID in source_experiment_ids before persisting it.
 
 This provides storage, isolation, and reproducible lexical retrieval. It is not yet semantic vector search, automatic summarization, memory consolidation, or learned memory ranking.
+
+
+## 9. OpenCode runtime boundary
+
+The OpenCode CLI is an optional model runtime, not the research orchestrator. The current adapter uses the documented headless JSONL interface and maps text/error/tool events into a bounded run result. Four project agents are configured under .opencode/agents with all tool permissions denied.
+
+Python owns role inputs, strict JSON parsing, dataclass validation, candidate IDs, expected-direction invariants, and state transitions. The factor engine and deterministic evaluator remain separate. The model cannot edit source files, run shell commands, inspect raw market data, or compute empirical metrics through these role profiles.
+
+A fake-process test suite verifies command construction, JSONL parsing, errors, and role output contracts. A live provider/model smoke test and cost/budget instrumentation are still pending.

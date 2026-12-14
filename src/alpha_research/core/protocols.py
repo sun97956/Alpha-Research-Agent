@@ -35,8 +35,13 @@ class FactorBuilder(Protocol):
 
 
 class Reviewer(Protocol):
-    def review(self, candidate: FactorCandidate) -> ReviewDecision:
-        """Return accept/revise/reject with explicit rationale."""
+    def review(
+        self,
+        hypothesis: HypothesisCard,
+        candidate: FactorCandidate,
+    ) -> ReviewDecision:
+        """Review formula alignment against its originating hypothesis."""
+
         ...
 
 

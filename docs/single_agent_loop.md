@@ -28,6 +28,18 @@ Candidate generation stops when the candidate budget is exhausted. Review decisi
 
 A round ID is unique. Reusing a round ID with an existing ledger path raises FileExistsError rather than silently appending to a previous experiment.
 
+## Private and shared memory
+
+MemoryStore persists two separate namespaces:
+- private memory is stored in a file keyed by a one-way hash of owner_id;
+- shared memory is stored separately and can be retrieved by every researcher.
+
+The loop retrieves the researcher's private entries plus shared entries using BM25 lexical ranking over content, evidence references, and source experiment IDs. It records the exact memory entries supplied to the researcher in the round ledger.
+
+An optional ResultAnalyst can return a ResearchMemoryEntry after candidate evaluation. Private updates must belong to the current researcher, and every update must cite the current round ID. The entry is then written to the corresponding memory namespace.
+
+This first version is a transparent lexical baseline. It is not embedding-based semantic retrieval and does not yet summarize, merge, or expire memories.
+
 ## Core contracts
 
 - Researcher.propose(task, relevant_memory) -> HypothesisCard[]
@@ -46,7 +58,7 @@ The loop has no provider dependency. Unit tests use small stub implementations f
 
 - no OpenCode or other LLM runtime adapter is included;
 - no concurrent or independent multi-agent scheduling is included;
-- no memory retrieval/index beyond explicitly supplied relevant_memory;
+- no embedding-based semantic retrieval or automatic memory summarization;
 - no automatic revision loop when the reviewer returns revise;
 - no factor lifecycle promotion or retirement policy;
 - no full experiment registry beyond the round JSONL journal.

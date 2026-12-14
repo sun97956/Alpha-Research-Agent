@@ -63,6 +63,38 @@ jobs:
             --end-date 2016-11-30 \
             --expected-direction -1 \
             --output results/real_data_smoke_evaluation.json
+      - name: Prepare LightGBM smoke pool
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          pool = {
+              "因子": [{
+                  "种群编号": "CI-LGBM-SMOKE-01",
+                  "公式": "rank(delta(close, 5))",
+                  "预期符号": -1,
+                  "状态": "ACTIVE",
+              }]
+          }
+          path = Path(os.environ["RUNNER_TEMP"]) / "lightgbm-smoke-pool.json"
+          path.write_text(
+              json.dumps(pool, ensure_ascii=False, indent=2), encoding="utf-8"
+          )
+          PY
+      - name: Run real-data LightGBM model smoke
+        run: |
+          python scripts/run_lightgbm_evaluation.py \
+            --data-dir "$RUNNER_TEMP/alpha-data" \
+            --factor-pool "$RUNNER_TEMP/lightgbm-smoke-pool.json" \
+            --n-estimators 20 \
+            --early-stopping-rounds 5 \
+            --num-leaves 7 \
+            --test-start 2020-01-02 \
+            --test-end 2020-03-31 \
+            --n-jobs 2 \
+            --output-json results/real_data_lightgbm_smoke.json \
+            --output-predictions results/real_data_lightgbm_smoke_predictions.parquet
       - name: Prepare lifecycle validation fixture
         run: |
           python - <<'PY'
@@ -115,4 +147,6 @@ jobs:
           path: |
             results/real_data_smoke_evaluation.json
             results/real_data_lifecycle_validation.json
+            results/real_data_lightgbm_smoke.json
+            results/real_data_lightgbm_smoke_predictions.parquet
           if-no-files-found: warn

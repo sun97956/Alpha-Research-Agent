@@ -132,3 +132,68 @@ def test_candidate_pool_export_writes_json(tmp_path):
     payload = json.loads(output.read_text(encoding="utf-8"))
     assert payload["因子"] == []
     assert len(payload["来源账本SHA256"]) == 64
+
+
+
+def test_candidate_pool_export_uses_latest_revision_and_wrapped_review(tmp_path):
+    ledger = tmp_path / "ledger-revision.jsonl"
+    original = {
+        "candidate_id": "C-REV",
+        "hypothesis_id": "H-REV",
+        "researcher_id": "researcher-a",
+        "formula": "rank(close)",
+        "expected_direction": 1,
+        "method_tags": ["reversal"],
+        "parent_factor_ids": ["G0-01"],
+        "rationale": "Initial formula.",
+    }
+    revised = {
+        **original,
+        "formula": "rank(close / delay(close, 5) - 1)",
+        "rationale": "Adds the required short-term change term.",
+    }
+    events = [
+        event("hypothesis_registered", {
+            "hypothesis_id": "H-REV",
+            "title": "Short-term reversal",
+            "economic_mechanism": "Temporary price pressure may reverse.",
+        }),
+        event("candidate_registered", original),
+        event("review_decision", {
+            "decision": {
+                "candidate_id": "C-REV",
+                "status": "revise",
+                "rationale": "The first formula does not express the mechanism.",
+                "required_changes": ["Add a short-term change term."],
+            },
+            "revision_attempt": 0,
+        }),
+        event("candidate_revised", {
+            "previous_candidate": original,
+            "revised_candidate": revised,
+            "revision_attempt": 1,
+            "required_changes": ["Add a short-term change term."],
+        }),
+        event("review_decision", {
+            "decision": {
+                "candidate_id": "C-REV",
+                "status": "accept",
+                "rationale": "The revised formula expresses the proposed mechanism.",
+            },
+            "revision_attempt": 1,
+        }),
+        event("candidate_evaluated", {
+            "candidate_id": "C-REV",
+            "metrics": [{"name": "directional_mean_rank_ic", "value": 0.01}],
+        }),
+    ]
+    ledger.write_text(
+        "\n".join(json.dumps(row) for row in events) + "\n",
+        encoding="utf-8",
+    )
+
+    report = build_candidate_pool_report(ledger)
+    assert report["候选数"] == 1
+    assert report["因子"][0]["公式"] == revised["formula"]
+    assert report["因子"][0]["经济意义"] == revised["rationale"]
+    assert report["因子"][0]["Reviewer"]["状态"] == "accept"

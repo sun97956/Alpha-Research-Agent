@@ -31,11 +31,14 @@
 - [x] Add candidate/review/evaluation budget enforcement.
 - [x] Add append-only per-round JSONL event journal.
 - [x] Add unit tests for accept/reject flow, budget behavior, and event records.
-- [ ] Add a real LLM-backed researcher/factor-builder adapter.
+- [x] Add OpenCode CLI runtime with JSONL event parsing and bounded process execution.
+- [x] Add OpenCode-backed researcher, factor-builder, reviewer, and result-analyst adapters.
+- [x] Add least-privilege OpenCode agent profiles with all tools denied.
+- [ ] Run a live OpenCode provider/model smoke test and verify the local authentication/configuration path.
 - [ ] Add automatic revise-and-resubmit flow.
 - [x] Add reusable private/shared memory storage and BM25 lexical retrieval.
 - [x] Integrate memory retrieval and evidence-linked writes into the research loop.
-- [ ] Add a ResultAnalyst implementation and test memory update quality.
+- [x] Add an OpenCode ResultAnalyst adapter and tests for evidence-linked memory output.
 - [ ] Run a fixed-budget single-agent baseline with actual model calls.
 
 **Exit criterion:** every candidate has a pre-test hypothesis, review outcome, deterministic result, and follow-up record.

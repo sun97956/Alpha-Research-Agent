@@ -126,11 +126,18 @@ class MultiAgentResearchManager:
             if memory_store is not None
             else []
         )
+        safe_researcher_ids = [
+            re.sub(r"[^A-Za-z0-9_.-]+", "_", item.researcher_id)
+            for item in assignments
+        ]
+        if len(safe_researcher_ids) != len(set(safe_researcher_ids)):
+            raise ValueError("researcher IDs collide after artifact-path normalization")
+
         private_snapshots = {
             assignment.researcher_id: (
                 memory_store.retrieve(
                     owner_id=assignment.private_memory_owner_id,
-                    query=task.research_question,
+                    query=assignment.task.research_question,
                     limit=memory_limit,
                     include_private=True,
                     include_shared=False,

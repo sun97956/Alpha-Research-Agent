@@ -23,11 +23,11 @@ Candidate budgets and downstream model budgets must be matched. If exact matchin
 
 The frozen chronology is split into distinct roles:
 
-- **2000–2016:** factor research and candidate selection. Agents may generate hypotheses, modify formulas, and select candidates using only information available by 2016-12-31. Signal dates used for candidate evaluation end at 2016-11-30 so 20-trading-day labels are mature.
-- **2017–2019:** factor-pool validation. Use this period to assess stability and decide whether the pool is frozen. Do not expose it to hypothesis generation or formula modification during the research rounds.
+- **2000–2015:** factor research and candidate selection for all A/B/C/D groups. Candidate signals end at 2015-11-30, with market context available through 2015-12-31 so 20-trading-day labels are mature. The V1 traditional-search third window also uses 2006–2015 as its search sample; its post-search population must be snapshotted before the 2016–2019 validation script runs.
+- **2017–2019:** common factor-pool validation for A/B/C/D. Initialize baseline A/B lifecycle records at the common cohort freeze date (2015-12-31), and use the same deterministic lifecycle policy for all groups. These years must not be exposed to hypothesis generation or formula modification. The 2016 calendar year is not used for factor generation or factor-pool selection; it remains within the downstream LightGBM tuning validation span.
 - **2020 onward:** exploratory out-of-sample evaluation using the frozen factor pool and downstream model protocol.
 
-For LightGBM tree-count tuning, use a separate inner split inside the pre-2017 research history: train on 2000–2012 and choose the iteration count on 2013–2016, with a 21-trading-day purge. Then refit the final downstream model on all eligible 2000–2019 observations before evaluating 2020 onward. This keeps model tuning separate from the 2017–2019 factor validation period.
+For LightGBM tree-count tuning, use a separate inner split inside the pre-2020 model-development history: train on 2000–2012 and choose the iteration count on 2013–2016, with a 21-trading-day purge. Then refit the final downstream model on all eligible 2000–2019 observations before evaluating 2020 onward. This keeps model tuning separate from the common 2017–2019 factor-validation period.
 
 Important limitation: the 2020–2026 LightGBM results were already inspected in earlier project work. They are therefore not a pristine blind test and must not be used repeatedly for method selection. The current result is an exploratory reference. For confirmatory claims, freeze the full protocol and use genuinely unseen future data or another untouched period.
 

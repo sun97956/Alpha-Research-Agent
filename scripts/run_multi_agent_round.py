@@ -59,10 +59,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--project-dir", default=".", help="Project root containing .opencode/agents"
     )
-    parser.add_argument("--load-end", default="2016-12-31")
+    parser.add_argument("--load-end", default="2015-12-31")
     parser.add_argument("--data-as-of", default=None)
     parser.add_argument("--start-date", default="2000-01-03")
-    parser.add_argument("--end-date", default="2016-11-30")
+    parser.add_argument("--end-date", default="2015-11-30")
     parser.add_argument("--horizon", type=int, default=20)
     parser.add_argument("--candidate-budget", type=int, default=12)
     parser.add_argument("--evaluation-budget", type=int, default=12)

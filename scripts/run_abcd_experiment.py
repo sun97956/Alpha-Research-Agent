@@ -219,21 +219,21 @@ def parse_args() -> argparse.Namespace:
         )
     )
     parser.add_argument("--data-dir", required=True)
-    parser.add_argument("--pool-a", required=True, help="Initial V1 seed factor pool")
+    parser.add_argument("--pool-a", required=True, help="ACTIVE factor pool frozen after common 2017-2019 validation")
     parser.add_argument(
         "--pool-b",
         required=True,
-        help="Final frozen traditional-search pool from Alpha-Mining-Harness",
+        help="ACTIVE V1 traditional-search pool, snapshotted before its window-3 validation",
     )
     parser.add_argument(
         "--pool-c",
         required=True,
-        help="ACTIVE frozen pool exported after single-agent 2017-2019 validation",
+        help="ACTIVE single-agent pool exported after common 2017-2019 validation",
     )
     parser.add_argument(
         "--pool-d",
         required=True,
-        help="ACTIVE frozen pool exported after multi-agent 2017-2019 validation",
+        help="ACTIVE multi-agent pool exported after common 2017-2019 validation",
     )
     parser.add_argument("--experiment-id", required=True)
     parser.add_argument("--output-root", default="results/abcd")

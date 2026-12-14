@@ -15,8 +15,8 @@
 
 ## 2. 数据与时间边界
 
-- Agent 因子研究：信号日期截至 2016-11-30，研究上下文最多看到 2016-12-31。
-- 因子验证：2017–2019，按 2017、2018、2019 三个非重叠区间记录证据。2019 最晚信号日期为 2019-11-29，以保留 20 日标签成熟所需的后续价格。
+- A/B/C/D 四组的因子候选均在 2015-12-31 冻结：信号日期最多到 2015-11-30，研究上下文最多看到 2015-12-31。这样与 V1 第三窗口的 2006–2015 样本期对齐。
+- 因子共同验证：2017–2019，按 2017、2018、2019 三个非重叠区间记录生命周期证据。2019 最晚信号日期为 2019-11-29，以保留 20 日标签成熟所需的后续价格。2016 不用于因子生成或筛选，保留在 LightGBM 内部调参验证段中。
 - LightGBM 调参：2000–2012 训练、2013–2016 验证，使用 21 个交易日 purge。
 - LightGBM 最终训练：2000–2019 中标签已成熟的样本。
 - 最终测试：2020-01-02 至 2026-08-31。该区间此前已被项目探索性查看，不是完全未见的盲测。
@@ -61,7 +61,20 @@ New-Item -ItemType Directory -Force experiment_inputs
 Copy-Item ..\Alpha-Mining-Harness\population.json .\experiment_inputs\A_seed_pool.json
 ~~~
 
-**B：传统搜索池。** 按旧仓库 Alpha-Mining-Harness/README.md 的三段滚动样本外流程运行传统 Agent 因子进化搜索。完成第三个验证窗口后，使用旧仓库保存的最终窗口快照（README 中示例路径为 research/evolution/population_window3.json）作为 B。把旧仓库 commit、实际模型 ID、每轮候选数、评估数及账本一起归档。不要覆盖 A 的初始快照。
+**B：传统搜索池（必须在验证前截取）。** 旧仓库 README 的第三窗口是：样本期 2006–2015，验证期 2016–2019。`validate.py` 会在第三窗口验证后写出 `research/evolution/population_window3.json`；该文件已经看过 2017–2019，**禁止作为本实验 B 输入**。
+
+在旧仓库完成前两个窗口后，按以下顺序执行第三窗口：
+
+~~~powershell
+# 从第二窗口验证后的状态恢复种群
+Copy-Item .\\research\\evolution\\population_window2.json .\\population.json
+# 先按旧项目 README/SKILL.md 生成第三窗口候选，再执行样本期进化
+python loop.py --candidates <第三窗口候选文件> --train-start 2006-01-03 --train-end 2015-12-31
+# 关键：loop.py 刚结束、validate.py 尚未运行时，立即保存 B
+Copy-Item .\\population.json ..\\Alpha-Research-Agent\\experiment_inputs\\B_prevalidation.json
+~~~
+
+第三窗口的 `validate.py --window 3` 不要在截取 B 之前运行。若需要完成 V1 自己的第三窗口验证，可在 B 快照保存后再运行，但该验证产物不作为本次共同验证的输入。把旧仓库 commit、模型 ID、候选文件、ledger 和 B_prevalidation.json 的 SHA256 一起归档。
 
 ## 5. 运行 C：单 Agent
 
@@ -76,7 +89,7 @@ opencode models
 然后运行小预算单 Agent 研究轮次：
 
 ~~~powershell
-python scripts/run_single_agent_round.py --data-dir ..\Alpha-Mining-Harness\data --seed-pool .\experiment_inputs\A_seed_pool.json --question "Which market mechanisms explain short-horizon cross-sectional returns?" --scope "reversal and temporary price pressure" --scope "liquidity shocks and trading frictions" --model provider/model --round-id C-research-001 --artifact-root experiments/C --memory-root memory/C --lifecycle-root lifecycles/C --load-end 2016-12-31 --data-as-of 2016-12-31 --start-date 2000-01-03 --end-date 2016-11-30 --max-hypotheses 2 --max-candidates 4 --max-evaluations 4 --llm-call-budget 20
+python scripts/run_single_agent_round.py --data-dir ..\Alpha-Mining-Harness\data --seed-pool .\experiment_inputs\A_seed_pool.json --question "Which market mechanisms explain short-horizon cross-sectional returns?" --scope "reversal and temporary price pressure" --scope "liquidity shocks and trading frictions" --model provider/model --round-id C-research-001 --artifact-root experiments/C --memory-root memory/C --lifecycle-root lifecycles/C --load-end 2015-12-31 --data-as-of 2015-12-31 --start-date 2000-01-03 --end-date 2015-11-30 --max-hypotheses 2 --max-candidates 4 --max-evaluations 4 --llm-call-budget 20
 ~~~
 
 将 provider/model 替换为 opencode models 输出中真实可用的模型 ID。默认候选公式、静态检查、Reviewer 和数值评价均会记入本轮 JSONL ledger。
@@ -105,9 +118,30 @@ python scripts/merge_candidate_pools.py --input experiment_inputs/D_researcher_1
 
 如果配置了三位或更多研究员，对每条账本导出一次，并为合并命令增加对应的 --input 参数。合并程序会保留跨研究员的精确重复公式，供后续冗余分析。
 
-## 7. C/D：2017–2019 生命周期验证并冻结因子池
+## 7. A/B/C/D：共同 2017–2019 生命周期验证并冻结因子池
 
-候选池不可以直接传给 LightGBM。先用确定性 Python 评价器在 2017、2018、2019 三段中重新计算因子指标，并按生命周期政策更新状态。
+候选池不可以直接传给 LightGBM。四组必须使用相同 LifecyclePolicy，并按共同 cohort freeze date 2015-12-31 建立生命周期记录。A/B 是基线因子，初始化记录只表示它们进入本实验共同验证队列的时间，不代表这些因子的原始发明日期。
+
+先为 A、B 建立 PROVISIONAL 记录：
+
+~~~powershell
+python scripts/initialize_factor_lifecycle_pool.py --candidate-pool experiment_inputs/A_seed_pool.json --records-dir lifecycles/A
+python scripts/initialize_factor_lifecycle_pool.py --candidate-pool experiment_inputs/B_prevalidation.json --records-dir lifecycles/B
+~~~
+
+C、D 的生命周期记录由研究轮自动生成，其 `data_as_of` 默认也冻结在 2015-12-31。接着四组统一执行同一脚本：
+
+A 组：
+
+~~~powershell
+python scripts/validate_factor_lifecycle.py --data-dir ..\\Alpha-Mining-Harness\\data --candidate-pool experiment_inputs/A_seed_pool.json --records-dir lifecycles/A --output-records-dir lifecycles/validated/A --output-pool experiment_inputs/A_frozen.json --output-report results/A_validation.json
+~~~
+
+B 组：
+
+~~~powershell
+python scripts/validate_factor_lifecycle.py --data-dir ..\\Alpha-Mining-Harness\\data --candidate-pool experiment_inputs/B_prevalidation.json --records-dir lifecycles/B --output-records-dir lifecycles/validated/B --output-pool experiment_inputs/B_frozen.json --output-report results/B_validation.json
+~~~
 
 C 组：
 
@@ -121,16 +155,16 @@ D 组：
 python scripts/validate_factor_lifecycle.py --data-dir ..\Alpha-Mining-Harness\data --candidate-pool experiment_inputs/D_candidates.json --records-dir lifecycles/D --output-records-dir lifecycles/validated/D --output-pool experiment_inputs/D_frozen.json --output-report results/D_validation.json
 ~~~
 
-只有 ACTIVE 因子会进入冻结池。零个 ACTIVE 因子是可能的实验结果，不应通过降低阈值来“修复”。此时该组没有可用于最终模型评估的有效因子池。统一对照脚本仍会生成报告，将该组标记为 skipped，并跳过无法形成四组等量特征的 matched comparison；manifest 状态会是 `completed_with_skips`，不能把它解释成完整四组比较结论。
+只有 ACTIVE 因子会进入冻结池。A/B/C/D 四组都必须经过此步骤；不能把旧版第三窗口验证后的快照直接用作 B。零个 ACTIVE 因子是可能的实验结果，不应通过降低阈值来“修复”。此时该组没有可用于最终模型评估的有效因子池。统一对照脚本仍会生成报告，将该组标记为 skipped，并跳过无法形成四组等量特征的 matched comparison；manifest 状态会是 `completed_with_skips`，不能把它解释成完整四组比较结论。
 
 年度证据按出生日期之后的时间顺序追加。相同 period 和相同指标可安全重跑；同一 period 的指标发生变化会报错，避免静默改写证据。验证输出记录保存在独立目录，避免与原始 PROVISIONAL 生命周期记录混在一起。
 
 ## 8. 运行统一 A/B/C/D 对照
 
-四份输入必须是冻结因子池：
+四份输入必须是经过同一 2017–2019 生命周期政策验证后导出的冻结因子池：
 
-- A：experiment_inputs/A_seed_pool.json
-- B：旧版传统搜索完成滚动验证后的最终因子池
+- A：experiment_inputs/A_frozen.json
+- B：experiment_inputs/B_frozen.json
 - C：experiment_inputs/C_frozen.json
 - D：experiment_inputs/D_frozen.json
 
@@ -162,5 +196,5 @@ python scripts/run_abcd_experiment.py --data-dir ..\Alpha-Mining-Harness\data --
 - 全量池结果比较各方法最终形成的池，但因子数量可能不同。
 - 等量因子结果控制特征数量差异；因子只按 2017–2019 验证指标选择，不接触最终测试期。
 - 模型 Rank IC 不等于可交易收益；当前主协议没有完整纳入交易成本、容量、市场冲击和组合约束。
-- 2020–2026 是已经被探索性查看的 OOS，不得写成完全未见的盲测。
+- 2020–2026 是已经被探索性查看的 OOS，不得写成完全未见的盲测。A/B/C/D 候选池在 2015-12-31 冻结，2017–2019 只用于共同生命周期验证和等量因子匹配，不得进入研究员生成上下文。
 - A/B/C/D 统一了最终下游模型，不代表旧版系统和新系统在模型调用成本、研究预算、候选生成次数上天然相等。报告必须同时列出实际候选数、评价次数、模型调用次数和实验偏离。

@@ -71,15 +71,15 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--load-end",
-        default="2016-12-31",
+        default="2015-12-31",
         help="Last market-data date visible to this research round",
     )
     parser.add_argument("--data-as-of", default=None)
     parser.add_argument("--start-date", default="2000-01-03")
     parser.add_argument(
         "--end-date",
-        default="2016-11-30",
-        help="Last signal date used for candidate selection (keep 2017-2019 for validation)",
+        default="2015-11-30",
+        help="Last signal date used for candidate selection (keep 2017-2019 for common validation)",
     )
     parser.add_argument("--horizon", type=int, default=20)
     parser.add_argument("--max-hypotheses", type=int, default=4)

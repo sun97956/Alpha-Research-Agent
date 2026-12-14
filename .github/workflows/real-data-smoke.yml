@@ -124,8 +124,8 @@ jobs:
           record = FactorLifecycleRecord(
               factor_id=factor_id,
               formula=formula,
-              born_at="2016-12-31T23:59:00+00:00",
-              birth_period_end="2016-12-31",
+              born_at="2015-12-31T23:59:00+00:00",
+              birth_period_end="2015-12-31",
               expected_direction=-1,
           )
           save_lifecycle_record(record, lifecycle_record_path(records_dir, factor_id))

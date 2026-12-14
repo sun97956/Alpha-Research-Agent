@@ -135,6 +135,7 @@ jobs:
           python scripts/validate_factor_lifecycle.py \
             --data-dir "$RUNNER_TEMP/alpha-data" \
             --candidate-pool "$RUNNER_TEMP/lifecycle-candidates.json" \
+            --include-nonactive \
             --records-dir "$RUNNER_TEMP/lifecycle-records" \
             --output-records-dir "$RUNNER_TEMP/lifecycle-records-validated" \
             --output-pool "$RUNNER_TEMP/lifecycle-frozen-pool.json" \

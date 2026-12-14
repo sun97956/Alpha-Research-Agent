@@ -38,8 +38,8 @@ def born(expected_direction=-1):
     return FactorLifecycleRecord(
         factor_id="F-01",
         formula="rank(close / delay(close, 5) - 1)",
-        born_at="2016-12-31T00:00:00+00:00",
-        birth_period_end="2016-12-31",
+        born_at="2015-12-31T00:00:00+00:00",
+        birth_period_end="2015-12-31",
         expected_direction=expected_direction,
     )
 

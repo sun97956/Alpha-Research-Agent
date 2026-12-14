@@ -153,13 +153,13 @@ python scripts/validate_factor_lifecycle.py --data-dir ..\Alpha-Mining-Harness\d
 C 组：
 
 ~~~powershell
-python scripts/validate_factor_lifecycle.py --data-dir ..\Alpha-Mining-Harness\data --candidate-pool experiment_inputs/C_candidates.json --records-dir lifecycles/C --output-records-dir lifecycles/validated/C --output-pool experiment_inputs/C_frozen.json --output-report results/C_validation.json
+python scripts/validate_factor_lifecycle.py --data-dir ..\Alpha-Mining-Harness\data --candidate-pool experiment_inputs/C_candidates.json --include-nonactive --records-dir lifecycles/C --output-records-dir lifecycles/validated/C --output-pool experiment_inputs/C_frozen.json --output-report results/C_validation.json
 ~~~
 
 D 组：
 
 ~~~powershell
-python scripts/validate_factor_lifecycle.py --data-dir ..\Alpha-Mining-Harness\data --candidate-pool experiment_inputs/D_candidates.json --records-dir lifecycles/D --output-records-dir lifecycles/validated/D --output-pool experiment_inputs/D_frozen.json --output-report results/D_validation.json
+python scripts/validate_factor_lifecycle.py --data-dir ..\Alpha-Mining-Harness\data --candidate-pool experiment_inputs/D_candidates.json --include-nonactive --records-dir lifecycles/D --output-records-dir lifecycles/validated/D --output-pool experiment_inputs/D_frozen.json --output-report results/D_validation.json
 ~~~
 
 只有 ACTIVE 因子会进入冻结池。A/B/C/D 四组都必须经过此步骤；不能把旧版第三窗口验证后的快照直接用作 B。零个 ACTIVE 因子是可能的实验结果，不应通过降低阈值来“修复”。此时该组没有可用于最终模型评估的有效因子池。统一对照脚本仍会生成报告，将该组标记为 skipped，并跳过无法形成四组等量特征的 matched comparison；manifest 状态会是 `completed_with_skips`，不能把它解释成完整四组比较结论。

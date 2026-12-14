@@ -47,6 +47,14 @@ def _write_json(path: Path, payload: dict[str, Any]) -> None:
     temporary.replace(path)
 
 
+def load_validation_pool(pool_path: Path, include_nonactive: bool = False):
+    """Load ACTIVE baselines by default; include pending rows for C/D candidates."""
+    return load_seed_catalog(
+        pool_path,
+        active_only=not include_nonactive,
+    )
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(

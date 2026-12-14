@@ -17,7 +17,7 @@ A high in-sample IC by itself is not evidence of success.
 
 The groups must start from the same seed pool and use the same formula whitelist, maximum complexity, data, labels, and deterministic evaluator.
 
-Candidate budgets and downstream model budgets must be matched. If exact matching is impossible, report actual usage and compare performance per unit of budget.
+Candidate budgets and downstream model budgets must be matched. If exact matching is impossible, report actual usage and compare performance per unit of budget. Match the global OpenCode invocation cap as well as candidate and evaluator budgets; report actual invocation counts. The invocation cap is not a token or dollar-cost cap.
 
 ## 3. Data chronology
 

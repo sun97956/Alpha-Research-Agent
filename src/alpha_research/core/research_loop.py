@@ -23,6 +23,11 @@ from alpha_research.core.schemas import (
     ResearchMemoryEntry,
     ResearchTask,
 )
+from alpha_research.factor.lifecycle import (
+    FactorLifecycleRecord,
+    lifecycle_record_path,
+    save_lifecycle_record,
+)
 from alpha_research.factor.validation import FormulaConstraints, validate_formula
 from alpha_research.memory.store import MemoryStore
 from alpha_research.storage.journal import JsonlJournal
@@ -76,10 +81,12 @@ class ResearchLoop:
         artifact_root: str | Path = "experiments",
         limits: ResearchLoopLimits | None = None,
         formula_constraints: FormulaConstraints | None = None,
+        lifecycle_root: str | Path = "lifecycles",
     ) -> None:
         self.artifact_root = Path(artifact_root)
         self.limits = limits or ResearchLoopLimits()
         self.formula_constraints = formula_constraints or FormulaConstraints()
+        self.lifecycle_root = Path(lifecycle_root)
 
     def run_round(
         self,
@@ -442,14 +449,31 @@ class ResearchLoop:
                         "metrics": metrics,
                     },
                 )
+                lifecycle_record = FactorLifecycleRecord(
+                    factor_id=candidate.candidate_id,
+                    formula=candidate.formula,
+                    born_at=candidate.submitted_at,
+                    birth_period_end=task.data_as_of,
+                )
+                lifecycle_path = lifecycle_record_path(
+                    self.lifecycle_root,
+                    candidate.candidate_id,
+                )
+                if lifecycle_path.exists():
+                    raise FileExistsError(
+                        "factor lifecycle record already exists for "
+                        f"{candidate.candidate_id}: {lifecycle_path}"
+                    )
+                save_lifecycle_record(lifecycle_record, lifecycle_path)
                 journal.append(
                     "factor_lifecycle_initialized",
                     {
                         "factor_id": candidate.candidate_id,
                         "formula": candidate.formula,
-                        "status": "PROVISIONAL",
-                        "born_at": candidate.submitted_at,
-                        "birth_period_end": task.data_as_of,
+                        "status": lifecycle_record.status,
+                        "born_at": lifecycle_record.born_at,
+                        "birth_period_end": lifecycle_record.birth_period_end,
+                        "record_path": str(lifecycle_path),
                         "reason": "review_accepted_and_deterministic_evaluation_completed",
                     },
                 )

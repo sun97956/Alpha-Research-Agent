@@ -45,6 +45,37 @@ def validate_formula(
             reasons=(f"syntax error: {exc.msg}",),
         )
 
+    allowed_node_types = (
+        ast.Expression,
+        ast.Constant,
+        ast.Name,
+        ast.Load,
+        ast.UnaryOp,
+        ast.USub,
+        ast.BinOp,
+        ast.Add,
+        ast.Sub,
+        ast.Mult,
+        ast.Div,
+        ast.Call,
+    )
+    unsupported = [
+        type(node).__name__
+        for node in ast.walk(tree)
+        if not isinstance(node, allowed_node_types)
+    ]
+    if unsupported:
+        reasons.append(
+            "unsupported expression structure: " + ", ".join(sorted(set(unsupported)))
+        )
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant):
+            if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
+                reasons.append("only numeric constants are permitted")
+        if isinstance(node, ast.Call) and node.keywords:
+            reasons.append("keyword arguments are not supported in factor formulas")
+
     calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)]
     operator_count = len(calls)
 

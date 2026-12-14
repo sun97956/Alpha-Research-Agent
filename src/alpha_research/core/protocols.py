@@ -1,7 +1,8 @@
 """Protocols separating agent reasoning from deterministic evaluation."""
 from __future__ import annotations
 
-from typing import Protocol, Sequence
+from collections.abc import Sequence
+from typing import Protocol
 
 from .schemas import (
     FactorCandidate,

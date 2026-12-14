@@ -255,7 +255,7 @@ def export_frozen_pool(records: list[FactorLifecycleRecord], output_path: str | 
         raise ValueError("factor_id values must be unique")
     payload = {
         "版本": 2,
-        "冻结时间": datetime.now(timezone.utc).isoformat(),
+        "冻结时间": datetime.now(UTC).isoformat(),
         "冻结规则": (
             "仅导出生命周期状态为 ACTIVE 的因子；"
             "状态由出生后的 OOS 证据按 LifecyclePolicy 推导。"

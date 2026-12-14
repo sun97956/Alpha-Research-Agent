@@ -1,152 +1,127 @@
 # Alpha Research Agent
 
-**A multi-agent research system for hypothesis-driven quantitative factor discovery.**
+**A reproducible framework for hypothesis-driven quantitative factor research.**
 
-This repository is the V2 research framework. It separates agent-led research decisions from deterministic factor computation, statistical evaluation, experiment records, and downstream model assessment.
+This is the V2 repository. It separates LLM research decisions from deterministic factor computation, statistical evaluation, experiment records, and downstream LightGBM assessment.
 
-> Status: initial scaffold. The architecture and experiment contracts are being established before the full agent workflow is implemented.
+<badge>Current stage: single-agent MVP</badge>
 
-## Research objective
-
-Study whether independent research agents, working from different hypotheses and research contexts, can discover factor pools with better and more robust out-of-sample information than:
-- the original seed factor pool;
-- a conventional non-LLM search baseline;
-- a single-agent researcher.
-
-The objective is not to maximize one in-sample IC. It is to test whether an auditable research loop can generate, test, explain, and improve hypotheses over repeated experiments.
+The single-agent path is implemented and tested with stubs. OpenCode adapters are available, but a live provider/model run and a full run against the V1 Parquet release are still pending. Multi-agent scheduling and controlled A/B/C/D experiments are not yet implemented.
 
 ## Research loop
 
-`Research question → Hypothesis cards → Review → Factor construction → Deterministic evaluation → Result attribution → Memory update → Next research question`
+`Research question → Hypothesis Card → Factor candidates → Static checks → Reviewer → Deterministic evaluation → Result attribution → Memory`
 
-Agents propose and critique research. Python evaluation code computes factor values, labels, metrics, and experiment outcomes. The LLM does not calculate or decide numerical performance by itself.
+The LLM proposes and explains research artifacts. Python owns formula validation, factor computation, forward-return labels, Rank IC, ICIR, HAC statistics, budgets, and experiment state.
 
-## Planned architecture
+## Experimental groups
 
-| Layer | Responsibility |
+The planned comparison is:
+
+- **A — Seed baseline:** the frozen V1 factor pool.
+- **B — Traditional search:** non-LLM or rule-based search with matched budgets.
+- **C — Single agent:** one researcher with reviewer and result analyst.
+- **D — Multi-agent:** independent researchers with distinct contexts and controlled collaboration.
+
+The current runnable work is Group C's sequential single-agent MVP plus the deterministic evaluation layer. Groups B and D, ablations, factor lifecycle promotion, and the final comparison runner remain future work.
+
+## Frozen data chronology
+
+| Period | Use |
 |---|---|
-| Research orchestration | Schedule research rounds, assign independent tasks, control budgets |
-| Research agents | Produce hypotheses and candidate factor formulas |
-| Reviewer | Check mechanism, novelty, formula validity, and falsification criteria |
-| Factor engine | Evaluate formulas deterministically against point-in-time data |
-| Evaluation | Compute IC, Rank IC, ICIR, statistical evidence, redundancy, and model increment |
-| Memory and lineage | Record hypotheses, attempts, failures, ancestry, and reusable findings |
-| Experiment registry | Make every run reproducible and traceable |
+| 2000–2012 | LightGBM iteration-count tuning train |
+| 2013–2016 | LightGBM tuning validation; factor research/screening history |
+| 2000–2016 | Agent factor research and candidate screening |
+| 2017–2019 | Factor-pool validation, then pool freeze |
+| 2000–2019 | Final downstream LightGBM training |
+| 2020–2026-08-31 | Exploratory out-of-sample evaluation |
 
-See [architecture](docs/architecture.md) and [experiment protocol](docs/experiment_protocol.md).
+All split boundaries use a 21-trading-day purge for the 20-day forward-return label. The 2020–2026 results were inspected during earlier project work, so this is exploratory OOS, not a pristine blind test.
 
-## Experimental comparison
+See [experiment protocol](docs/experiment_protocol.md) and [LightGBM protocol](docs/lightgbm_protocol.md).
 
-The intended comparison is:
+## Data
 
-- **A — Seed baseline:** original frozen factor pool.
-- **B — Traditional search:** non-LLM or rule-based factor search under a controlled budget.
-- **C — Single agent:** one researcher agent.
-- **D — Multi-agent:** multiple independent researchers with distinct contexts or research specializations.
+The V1 data release contains:
+- `panel.parquet`
+- `securities.parquet`
+- `membership_intervals.parquet`
+- `spy_benchmark.parquet`
 
-All groups should use the same data version, factor evaluator, label, time boundaries, candidate budget, downstream model protocol, and evaluation metrics. Ablations will test the contribution of memory, reviewer, specialization, and result attribution.
+Extract them into a local data directory (for example `../Alpha-Mining-Harness/data`). The V1 `population.json` is the default seed-pool source for the single-agent run. The data, memory, model predictions, caches, and experiment ledgers are ignored by Git and should remain local or in versioned experiment storage.
 
-## Data and reproducibility
+Important point-in-time rule: formula features use the membership mask on the signal date. Forward-return labels use unmasked raw close prices, so future index membership does not decide whether an earlier signal has an outcome. Static sector operators remain disabled until historical point-in-time sector classifications are verified.
 
-Large raw data, derived Parquet datasets, caches, predictions, and model checkpoints are not committed to Git. Store data locally or in versioned releases, and record:
-- source and data-version identifiers;
-- file checksums;
-- point-in-time universe definition;
-- label and maturity rules;
-- train/validation/test boundaries;
-- configuration, code revision, random seed, and model parameters.
+## Install
 
-The earlier `Alpha-Mining-Harness` repository remains the V1 implementation and a source of baseline code. This repository does not silently assume that all V1 code is already portable.
-
-## Current reference result
-
-A prior exploratory LightGBM evaluation on a 50-factor seed pool reported a 2020–2026 mean daily Rank IC of **0.01393** (ICIR **0.1397**, HAC t-stat with 20 lags **1.92**). The validation-period mean Rank IC (2017–2019) was **0.00668**. Some 2020–2026 results had been viewed before the protocol was finalized, so this is **exploratory OOS, not a pristine blind test**. It is a reference point, not evidence that the multi-agent method works.
-
-## Repository layout
-
-```text
-src/alpha_research/
-  agents/       # researcher, reviewer, analyst roles
-  core/         # orchestration and shared contracts
-  factor/       # formula construction and factor-pool lifecycle
-  evaluation/   # deterministic metrics and downstream models
-  memory/       # private/shared research memory
-  storage/      # experiment registry and artifact metadata
-configs/        # versioned experiment configurations
-docs/           # architecture, data, and protocol decisions
-experiments/    # frozen experiment reports and comparisons
-tests/          # unit and integration tests
-```
-
-## Development status
-
-See [roadmap](docs/roadmap.md). The first milestone is to establish stable schemas, data contracts, and a reproducible seed-pool baseline before implementing multi-agent orchestration.
-
-
-## Implemented deterministic core
-
-The first quantitative-core modules are now implemented in V2:
-
-- `factor/formula_engine.py`: V1 formula semantics with configurable local data paths.
-- `factor/validation.py`: formula whitelist, operator-count, and rolling-window checks.
-- `evaluation/labels.py`: forward-return labels with explicit signal timing.
-- `evaluation/metrics.py`: daily Rank IC, ICIR, coverage, and Newey-West HAC t-statistics.
-- `evaluation/runner.py`: formula-to-metrics runner and command-line interface.
-
-Important point-in-time rule: formula inputs use the signal-date membership mask, while forward-return labels use unmasked raw close prices. Future index membership must not decide whether a historical signal's target is available. Static sector operators are disabled by default until historical sector classifications are verified.
-
-See [deterministic core documentation](docs/deterministic_core.md) for implementation details, assumptions, and current limitations.
-
-### Evaluate one formula locally
-
-Install the project, place the V1 Parquet files in a local data directory, and run:
+Python 3.11 or 3.13 is supported.
 
 ```bash
 pip install -e ".[dev]"
-python -m alpha_research.evaluation.runner \
-  --formula "rank(close / delay(close, 5) - 1)" \
-  --data-dir ./data \
-  --load-end 2019-12-31 \
-  --start-date 2000-01-03 \
-  --end-date 2019-11-29 \
-  --expected-direction 1 \
-  --output results/example_factor.json
 ```
 
-This is a deterministic single-factor evaluation tool. The multi-agent research loop and experiment registry are not yet implemented.
-
-
-## Implemented minimal research loop
-
-The first single-round orchestration layer is now present:
-- Researcher proposes structured hypotheses.
-- FactorBuilder constructs candidates tied to each hypothesis.
-- Reviewer accepts, requests revision, or rejects before expensive evaluation.
-- DeterministicFactorEvaluator evaluates accepted candidates against one preloaded data context.
-- Optional ResultAnalyst produces evidence-linked memory entries.
-- ResearchLoop enforces hypothesis/candidate/evaluation budgets and writes every event to a round-specific JSONL ledger.
-
-The loop accepts role implementations through Python protocols and can be tested with stubs. It now includes an optional OpenCode CLI adapter for structured Researcher, FactorBuilder, Reviewer, and ResultAnalyst roles. The role profiles deny all tool permissions; deterministic evaluation remains Python-owned. Automatic revise/retry, concurrent multi-agent scheduling, and embedding-based memory retrieval are not implemented yet.
-
-See [single-agent loop documentation](docs/single_agent_loop.md).
-
-
-The loop now supports a first version of private/shared memory:
-- private entries are isolated by researcher owner;
-- shared entries are visible to all researchers;
-- retrieval uses deterministic BM25 keyword ranking;
-- analyst memory writes must cite the current round ID.
-
-This is lexical retrieval, not vector semantic search. Automatic memory summarization and consolidation are not implemented yet.
-
-
-## OpenCode runtime
-
-The repository includes OpenCode CLI integration and four least-privilege agent profiles in .opencode/agents/. Configure OpenCode locally, authenticate a provider, and choose an available model:
+For model-backed research, install and authenticate OpenCode locally, then check the available model IDs:
 
 ```bash
 opencode auth list
 opencode models
 ```
 
-See [OpenCode runtime setup and quick start](docs/opencode_runtime.md). Unit tests use a fake CLI process; a live provider/model smoke test is still pending.
+No provider credentials belong in this repository.
+
+## Run one bounded single-agent research round
+
+```bash
+python scripts/run_single_agent_round.py \
+  --data-dir ../Alpha-Mining-Harness/data \
+  --seed-pool ../Alpha-Mining-Harness/population.json \
+  --question "Does temporary selling pressure predict short-term reversal?" \
+  --scope "reversal conditioned on abnormal selling" \
+  --model provider/model \
+  --round-id reversal-round-001
+```
+
+By default, the Researcher can only see data through 2016-12-31, and candidate signal dates end at 2016-11-30. The active V1 seed factors are supplied to the model. Formula whitelist, maximum 15 operator calls, maximum 252-day rolling windows, duplicate checks, and expected-direction consistency are enforced in Python before Reviewer calls.
+
+The run writes an append-only JSONL ledger under `experiments/` and private/shared BM25 memory under `memory/`. The current loop evaluates and records candidate metrics; it does not yet automatically promote candidates into a final factor pool. Review and freeze the resulting pool before downstream comparison.
+
+See [single-agent loop](docs/single_agent_loop.md) and [OpenCode runtime](docs/opencode_runtime.md).
+
+## Run the frozen-pool LightGBM evaluation
+
+The script accepts a V1-style JSON pool containing a `因子` or `factors` array:
+
+```bash
+python scripts/run_lightgbm_evaluation.py \
+  --data-dir ../Alpha-Mining-Harness/data \
+  --factor-pool ../Alpha-Mining-Harness/population.json \
+  --output-json results/seed_pool_metrics.json \
+  --output-predictions results/seed_pool_predictions.parquet
+```
+
+The model tunes its boosting iteration count on 2000–2012 / 2013–2016, refits on eligible 2000–2019 rows, and evaluates the frozen pool on 2020–2026-08-31. It reports daily Rank IC, ICIR, HAC t-statistic, coverage, positive-IC day rate, and the row counts for every split.
+
+See [LightGBM protocol](docs/lightgbm_protocol.md) for feature construction, target definition, time purging, and limitations.
+
+## Repository layout
+
+```text
+src/alpha_research/
+  agents/       # OpenCode runtime and structured role adapters
+  core/         # schemas and bounded research orchestration
+  factor/       # V1 formula engine, validation, seed catalog
+  evaluation/   # Rank IC/HAC and LightGBM
+  memory/       # private/shared lexical memory
+  storage/      # append-only experiment journal
+.opencode/agents/ # least-privilege role profiles
+scripts/        # single-agent and LightGBM entry points
+configs/        # frozen example experiment configuration
+docs/           # architecture, data, and evaluation protocols
+tests/          # deterministic unit and synthetic integration tests
+```
+
+## Verification and limitations
+
+GitHub Actions runs unit tests and Ruff on Python 3.11 and 3.13. The LightGBM pipeline is covered by a small synthetic panel test. Full-data Parquet integration, a live OpenCode provider/model smoke test, model cost accounting, factor-pool promotion, factor-count-matched model comparisons, and all multi-agent/ablation experiments remain outstanding.
+
+The previous V1 exploratory LightGBM result is only a reference point, not evidence that the new agent method improves factor discovery.

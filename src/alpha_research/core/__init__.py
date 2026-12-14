@@ -1,7 +1,12 @@
-from .multi_agent import MultiAgentScheduler, ResearchAssignment, ResearcherBudget, ResearcherProfile
-from .multi_agent_manager import MultiAgentResearchManager, MultiAgentRoundResult
 """Core research contracts and bounded orchestration."""
 
+from .multi_agent import (
+    MultiAgentScheduler,
+    ResearchAssignment,
+    ResearcherBudget,
+    ResearcherProfile,
+)
+from .multi_agent_manager import MultiAgentResearchManager, MultiAgentRoundResult
 from .research_loop import ResearchLoop, ResearchLoopLimits, ResearchRoundResult
 from .schemas import (
     ExperimentSpec,

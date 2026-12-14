@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 from alpha_research.core.research_loop import ResearchLoop, ResearchLoopLimits
 from alpha_research.core.schemas import (
@@ -562,3 +563,74 @@ def test_revision_budget_is_enforced(tmp_path):
     assert result.revision_request_count == 1
     assert result.revise_count == 1
     assert result.evaluated_count == 0
+
+
+
+def test_lifecycle_record_is_persisted_after_successful_evaluation(tmp_path):
+    from alpha_research.factor.lifecycle import (
+        lifecycle_record_path,
+        load_lifecycle_record,
+    )
+
+    lifecycle_root = tmp_path / "lifecycle"
+    loop = ResearchLoop(
+        artifact_root=tmp_path / "experiments",
+        lifecycle_root=lifecycle_root,
+    )
+    result = loop.run_round(
+        task=make_task(),
+        researcher_id="researcher-a",
+        researcher=StubResearcher(),
+        factor_builder=StubFactorBuilder(),
+        reviewer=AcceptReviewer(),
+        evaluator=CountingEvaluator(),
+        round_id="round-lifecycle-persist",
+    )
+
+    record_path = lifecycle_record_path(lifecycle_root, "C-001")
+    assert record_path.exists()
+    record = load_lifecycle_record(record_path)
+    assert record.factor_id == "C-001"
+    assert record.formula == "rank(close / delay(close, 5) - 1)"
+    assert record.status == "PROVISIONAL"
+    assert record.birth_period_end == make_task().data_as_of
+    assert record.observations == ()
+
+    events = [
+        json.loads(line)
+        for line in Path(result.ledger_path).read_text(encoding="utf-8").splitlines()
+    ]
+    lifecycle_events = [
+        event for event in events
+        if event["event_type"] == "factor_lifecycle_initialized"
+    ]
+    assert len(lifecycle_events) == 1
+    assert lifecycle_events[0]["payload"]["record_path"] == str(record_path)
+
+
+def test_lifecycle_id_collision_does_not_overwrite_existing_record(tmp_path):
+    lifecycle_root = tmp_path / "lifecycle"
+    first_loop = ResearchLoop(
+        artifact_root=tmp_path / "experiments",
+        lifecycle_root=lifecycle_root,
+    )
+    second_loop = ResearchLoop(
+        artifact_root=tmp_path / "experiments",
+        lifecycle_root=lifecycle_root,
+    )
+    for round_id in ("round-lifecycle-first", "round-lifecycle-second"):
+        try:
+            (first_loop if round_id.endswith("first") else second_loop).run_round(
+                task=make_task(),
+                researcher_id="researcher-a",
+                researcher=StubResearcher(),
+                factor_builder=StubFactorBuilder(),
+                reviewer=AcceptReviewer(),
+                evaluator=CountingEvaluator(),
+                round_id=round_id,
+            )
+        except FileExistsError as exc:
+            assert "lifecycle record already exists" in str(exc)
+            assert round_id.endswith("second")
+        else:
+            assert round_id.endswith("first")

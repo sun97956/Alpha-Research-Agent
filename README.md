@@ -129,3 +129,12 @@ The first single-round orchestration layer is now present:
 The loop is runtime-agnostic: it accepts implementations through Python protocols and can be tested with stubs without calling an LLM. It does not yet contain OpenCode integration, a revision retry loop, concurrent multi-agent scheduling, or memory retrieval/indexing.
 
 See [single-agent loop documentation](docs/single_agent_loop.md).
+
+
+The loop now supports a first version of private/shared memory:
+- private entries are isolated by researcher owner;
+- shared entries are visible to all researchers;
+- retrieval uses deterministic BM25 keyword ranking;
+- analyst memory writes must cite the current round ID.
+
+This is lexical retrieval, not vector semantic search. Automatic memory summarization and consolidation are not implemented yet.

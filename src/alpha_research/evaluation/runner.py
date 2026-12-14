@@ -1,15 +1,13 @@
-"""Run a formula through the deterministic factor engine and evaluator."""
-from __future__ import annotations
-
 import argparse
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
 
-from alpha_research.evaluation.labels import make_forward_returns
-from alpha_research.evaluation.metrics import evaluate_factor
-from alpha_research.factor import formula_engine as engine
+from alpha_research.evaluation.context import (
+    evaluation_record,
+    evaluate_formula_in_context,
+    load_evaluation_context,
+)
 
 
 def evaluate_formula(
@@ -65,6 +63,45 @@ def evaluate_formula(
         "label_horizon_trading_days": horizon,
         "metrics": summary.to_dict(),
     }
+
+
+
+def evaluate_formula(
+    formula: str,
+    data_dir: str | Path,
+    load_end: str,
+    start_date: str,
+    end_date: str,
+    horizon: int = 20,
+    min_cross_section: int = 30,
+    hac_lags: int = 20,
+    expected_direction: int = 1,
+    allow_static_sector: bool = False,
+) -> dict[str, Any]:
+    """Load data and evaluate one formula using the deterministic V2 core."""
+    context = load_evaluation_context(
+        data_dir=data_dir,
+        load_end=load_end,
+        horizon=horizon,
+        allow_static_sector=allow_static_sector,
+    )
+    summary = evaluate_formula_in_context(
+        formula=formula,
+        context=context,
+        start_date=start_date,
+        end_date=end_date,
+        expected_direction=expected_direction,
+        min_cross_section=min_cross_section,
+        hac_lags=hac_lags,
+        allow_static_sector=allow_static_sector,
+    )
+    return evaluation_record(
+        formula=formula,
+        context=context,
+        summary=summary,
+        start_date=start_date,
+        end_date=end_date,
+    )
 
 
 def save_evaluation(result: dict[str, Any], output_path: str | Path) -> Path:

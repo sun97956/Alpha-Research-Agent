@@ -26,7 +26,6 @@ from alpha_research.core.research_loop import (
 )
 from alpha_research.core.schemas import ResearchMemoryEntry, ResearchTask
 from alpha_research.factor.validation import FormulaConstraints
-from alpha_research.factor.validation import FormulaConstraints
 from alpha_research.memory.store import MemoryStore
 
 

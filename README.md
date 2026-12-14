@@ -4,9 +4,9 @@
 
 This is the V2 repository. It separates LLM research decisions from deterministic factor computation, statistical evaluation, experiment records, and downstream LightGBM assessment.
 
-**Current stage:** single-agent MVP.
+**Current stage:** single-agent and sequential multi-agent execution MVPs are implemented; live data/model validation is the next gate.
 
-The single-agent path is implemented and tested with stubs, including a bounded reviewer revision cycle. OpenCode adapters are available, but a live provider/model run and a full run against the V1 Parquet release are still pending. Multi-agent scheduling and controlled A/B/C/D experiments are not yet implemented.
+The deterministic scheduler, isolated researcher memory, reviewer revision loop, factor lifecycle, diversity diagnostics, and shared LLM invocation budget are implemented and covered by CI tests. The OpenCode adapters are available. A live provider/model run against the V1 Parquet release has not yet been completed. Controlled A/B/C/D experiments and ablations remain future work.
 
 ## Research loop
 
@@ -23,7 +23,7 @@ The planned comparison is:
 - **C — Single agent:** one researcher with reviewer and result analyst.
 - **D — Multi-agent:** independent researchers with distinct contexts and controlled collaboration.
 
-The current runnable work is Group C's sequential single-agent MVP plus the deterministic evaluation layer. The Group D execution MVP exists with deterministic scheduling and isolated memory-context tests, but live multi-model runs and independent-context experiments remain outstanding. Groups B, controlled D experiments, ablations, and the final comparison runner remain future work. Evidence-based factor lifecycle management is implemented as a separate deterministic module.
+Groups C and D have bounded execution entry points. Group D currently runs researchers sequentially with distinct briefs, private memory, a frozen shared-memory snapshot, formula-duplication diagnostics, and budget reporting. Live provider/data execution remains unverified. Group B, controlled A/B/C/D orchestration, ablations, and final statistical comparison remain future work. Evidence-based factor lifecycle management is implemented as a separate deterministic module.
 
 ## Frozen data chronology
 
@@ -68,6 +68,51 @@ opencode models
 ```
 
 No provider credentials belong in this repository.
+
+## First real multi-agent smoke test
+
+Before a full experiment, validate the local data release and seed pool:
+
+```bash
+python scripts/preflight_smoke_test.py \
+  --data-dir ../Alpha-Mining-Harness/data \
+  --seed-pool ../Alpha-Mining-Harness/population.json \
+  --require-opencode
+```
+
+Then check provider authentication with `opencode auth list` and choose a model
+shown by `opencode models`. The two-researcher smoke profile is
+`configs/multi_agent.smoke.yaml`. Run a deliberately small round:
+
+```bash
+python scripts/run_multi_agent_round.py \
+  --data-dir ../Alpha-Mining-Harness/data \
+  --seed-pool ../Alpha-Mining-Harness/population.json \
+  --profiles configs/multi_agent.smoke.yaml \
+  --question "Which short-horizon reversal and liquidity mechanisms predict cross-sectional returns?" \
+  --candidate-budget 4 \
+  --evaluation-budget 4 \
+  --max-hypotheses-per-researcher 1 \
+  --candidates-per-hypothesis 2 \
+  --llm-call-budget 20 \
+  --load-end 2016-12-31 \
+  --data-as-of 2016-12-31 \
+  --start-date 2000-01-03 \
+  --end-date 2016-11-30 \
+  --artifact-root experiments/smoke \
+  --memory-root memory/smoke \
+  --lifecycle-root lifecycles/smoke \
+  --round-id smoke-multi-agent-001 \
+  --model provider/model
+```
+
+This is a pipeline check, not a performance experiment. It uses the historical
+research window only; 2017–2019 validation and 2020–2026 exploratory OOS results
+must not be exposed to the researchers. The evaluator currently loads the full
+panel through `--load-end`, so this is a small-agent/small-budget run, not a
+small-file or low-memory data sample. Inspect the JSON summary and both
+researcher ledgers before increasing budgets. See
+[smoke-test checklist](docs/smoke_test.md).
 
 ## Run one bounded single-agent research round
 

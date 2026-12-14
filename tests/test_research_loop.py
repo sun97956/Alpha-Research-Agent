@@ -41,7 +41,7 @@ class StubFactorBuilder:
 
 
 class AcceptReviewer:
-    def review(self, candidate):
+    def review(self, hypothesis, candidate):
         return ReviewDecision(
             candidate_id=candidate.candidate_id,
             reviewer_id="reviewer-1",
@@ -51,7 +51,7 @@ class AcceptReviewer:
 
 
 class RejectReviewer:
-    def review(self, candidate):
+    def review(self, hypothesis, candidate):
         return ReviewDecision(
             candidate_id=candidate.candidate_id,
             reviewer_id="reviewer-1",

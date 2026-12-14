@@ -19,7 +19,10 @@
 - [x] Implement daily Rank IC, ICIR, coverage, and Newey-West HAC t-statistics.
 - [x] Add an end-to-end formula evaluation runner and CLI.
 - [x] Add tests for formula evaluation, label timing, Rank IC, HAC, and membership intervals.
-- [ ] Add full-data integration test and source-file checksum validation.
+- [x] Add frozen-pool LightGBM feature/target construction with point-in-time universe ranks.
+- [x] Add purged model tuning, final 2000-2019 refit, and 2020-2026 exploratory predictions.
+- [x] Add synthetic LightGBM pipeline tests and prediction/metrics export.
+- [ ] Run full-data integration against the V1 Parquet release and add source-file checksum validation.
 - [ ] Verify point-in-time sector classification before enabling sector operators.
 
 **Exit criterion:** the same config and data version produce the same factor values, labels, metrics, and experiment record.
@@ -39,7 +42,8 @@
 - [x] Add reusable private/shared memory storage and BM25 lexical retrieval.
 - [x] Integrate memory retrieval and evidence-linked writes into the research loop.
 - [x] Add an OpenCode ResultAnalyst adapter and tests for evidence-linked memory output.
-- [ ] Run a fixed-budget single-agent baseline with actual model calls.
+- [ ] Add automatic factor lifecycle promotion and export of a frozen discovered pool.
+- [ ] Run a live fixed-budget single-agent baseline with actual model calls and full-data evaluation.
 
 **Exit criterion:** every candidate has a pre-test hypothesis, review outcome, deterministic result, and follow-up record.
 
@@ -56,9 +60,9 @@
 
 ## Milestone 4 — Controlled comparison and ablation
 
-- [ ] Run A/B/C/D under matched candidate and compute budgets.
+- [ ] Run A/B/C/D under matched candidate, model-call, and evaluator budgets.
 - [ ] Add no-memory, no-specialization, no-reviewer, and no-feedback ablations.
-- [ ] Compare full pools and feature-count-matched pools.
+- [ ] Add feature-count-matched LightGBM pool comparisons.
 - [ ] Evaluate stability across multiple time blocks.
 - [ ] Report discovery quality per unit of agent and evaluator budget.
 

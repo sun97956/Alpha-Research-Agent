@@ -7,7 +7,7 @@
 | 组别 | 含义 | 输入因子池 |
 |---|---|---|
 | A | 初始种子因子基线 | V1 初始种子池快照 |
-| B | 传统 Agent 因子进化搜索 | Alpha-Mining-Harness 完成既定滚动验证后的最终因子池 |
+| B | 传统 Agent 因子进化搜索 | Alpha-Mining-Harness 第三窗口样本期进化后、窗口验证前的因子池 |
 | C | 单 Agent 研究 | 单 Agent 候选经 2017–2019 生命周期验证后导出的 ACTIVE 因子池 |
 | D | 多 Agent 研究 | 多 Agent 候选经 2017–2019 生命周期验证后导出的 ACTIVE 因子池 |
 
@@ -67,11 +67,11 @@ Copy-Item ..\Alpha-Mining-Harness\population.json .\experiment_inputs\A_seed_poo
 
 ~~~powershell
 # 从第二窗口验证后的状态恢复种群
-Copy-Item .\\research\\evolution\\population_window2.json .\\population.json
+Copy-Item .\research\evolution\population_window2.json .\population.json
 # 先按旧项目 README/SKILL.md 生成第三窗口候选，再执行样本期进化
 python loop.py --candidates <第三窗口候选文件> --train-start 2006-01-03 --train-end 2015-12-31
 # 关键：loop.py 刚结束、validate.py 尚未运行时，立即保存 B
-Copy-Item .\\population.json ..\\Alpha-Research-Agent\\experiment_inputs\\B_prevalidation.json
+Copy-Item .\population.json ..\Alpha-Research-Agent\experiment_inputs\B_prevalidation.json
 ~~~
 
 第三窗口的 `validate.py --window 3` 不要在截取 B 之前运行。若需要完成 V1 自己的第三窗口验证，可在 B 快照保存后再运行，但该验证产物不作为本次共同验证的输入。把旧仓库 commit、模型 ID、候选文件、ledger 和 B_prevalidation.json 的 SHA256 一起归档。
@@ -105,7 +105,7 @@ python scripts/export_round_candidates.py --ledger experiments/C/C-research-001/
 ## 6. 运行 D：多 Agent
 
 ~~~powershell
-python scripts/run_multi_agent_round.py --data-dir ..\Alpha-Mining-Harness\data --seed-pool .\experiment_inputs\A_seed_pool.json --profiles configs/multi_agent.smoke.yaml --question "Which market mechanisms explain short-horizon cross-sectional returns?" --model provider/model --round-id D-research-001 --artifact-root experiments/D --memory-root memory/D --lifecycle-root lifecycles/D --candidate-budget 4 --evaluation-budget 4 --max-hypotheses-per-researcher 1 --candidates-per-hypothesis 2 --llm-call-budget 20 --load-end 2016-12-31 --data-as-of 2016-12-31 --start-date 2000-01-03 --end-date 2016-11-30
+python scripts/run_multi_agent_round.py --data-dir ..\Alpha-Mining-Harness\data --seed-pool .\experiment_inputs\A_seed_pool.json --profiles configs/multi_agent.smoke.yaml --question "Which market mechanisms explain short-horizon cross-sectional returns?" --model provider/model --round-id D-research-001 --artifact-root experiments/D --memory-root memory/D --lifecycle-root lifecycles/D --candidate-budget 4 --evaluation-budget 4 --max-hypotheses-per-researcher 1 --candidates-per-hypothesis 2 --llm-call-budget 20 --load-end 2015-12-31 --data-as-of 2015-12-31 --start-date 2000-01-03 --end-date 2015-11-30
 ~~~
 
 当前 manager 按研究员顺序执行，不是并行执行。命令输出中的 researcher_results 包含每位研究员的 ledger_path；此外，`experiments/D/D-research-001_summary.json` 会自动保存完整轮次 summary。对每条 ledger 分别运行 export_round_candidates.py，输出为不同 JSON 文件，再合并：
@@ -129,18 +129,25 @@ python scripts/initialize_factor_lifecycle_pool.py --candidate-pool experiment_i
 python scripts/initialize_factor_lifecycle_pool.py --candidate-pool experiment_inputs/B_prevalidation.json --records-dir lifecycles/B
 ~~~
 
-C、D 的生命周期记录由研究轮自动生成，其 `data_as_of` 默认也冻结在 2015-12-31。接着四组统一执行同一脚本：
+C、D 的 ledger 会记录生命周期初始化事件，但不会自动创建独立 JSON 记录。因此，在候选导出后也要运行初始化工具；C/D 使用 `--include-nonactive`，因为导出状态为“待人工冻结”：
+
+~~~powershell
+python scripts/initialize_factor_lifecycle_pool.py --candidate-pool experiment_inputs/C_candidates.json --records-dir lifecycles/C --include-nonactive
+python scripts/initialize_factor_lifecycle_pool.py --candidate-pool experiment_inputs/D_candidates.json --records-dir lifecycles/D --include-nonactive
+~~~
+
+所有 C/D 研究命令都显式设置 `--load-end 2015-12-31 --data-as-of 2015-12-31 --end-date 2015-11-30`。接着四组统一执行同一脚本：
 
 A 组：
 
 ~~~powershell
-python scripts/validate_factor_lifecycle.py --data-dir ..\\Alpha-Mining-Harness\\data --candidate-pool experiment_inputs/A_seed_pool.json --records-dir lifecycles/A --output-records-dir lifecycles/validated/A --output-pool experiment_inputs/A_frozen.json --output-report results/A_validation.json
+python scripts/validate_factor_lifecycle.py --data-dir ..\Alpha-Mining-Harness\data --candidate-pool experiment_inputs/A_seed_pool.json --records-dir lifecycles/A --output-records-dir lifecycles/validated/A --output-pool experiment_inputs/A_frozen.json --output-report results/A_validation.json
 ~~~
 
 B 组：
 
 ~~~powershell
-python scripts/validate_factor_lifecycle.py --data-dir ..\\Alpha-Mining-Harness\\data --candidate-pool experiment_inputs/B_prevalidation.json --records-dir lifecycles/B --output-records-dir lifecycles/validated/B --output-pool experiment_inputs/B_frozen.json --output-report results/B_validation.json
+python scripts/validate_factor_lifecycle.py --data-dir ..\Alpha-Mining-Harness\data --candidate-pool experiment_inputs/B_prevalidation.json --records-dir lifecycles/B --output-records-dir lifecycles/validated/B --output-pool experiment_inputs/B_frozen.json --output-report results/B_validation.json
 ~~~
 
 C 组：

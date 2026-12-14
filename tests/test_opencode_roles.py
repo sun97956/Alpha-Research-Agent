@@ -8,7 +8,6 @@ from alpha_research.agents.opencode_roles import (
     OpenCodeResultAnalyst,
     OpenCodeReviewer,
 )
-from alpha_research.factor.catalog import SeedFactor
 from alpha_research.core.schemas import (
     FactorCandidate,
     HypothesisCard,
@@ -16,6 +15,7 @@ from alpha_research.core.schemas import (
     ResearchTask,
     ReviewDecision,
 )
+from alpha_research.factor.catalog import SeedFactor
 
 
 class StubCLI:

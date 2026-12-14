@@ -1,0 +1,31 @@
+researchers:
+  - researcher_id: behavioral_reversal
+    specialization: behavioral reversal
+    scope_tags:
+      - reversal
+    research_brief: >
+      Study temporary price pressure, investor overreaction, and delayed price
+      correction. Focus on falsifiable mechanisms rather than generic reversal
+      formulas.
+    context_refs:
+      - behavioral-finance
+  - researcher_id: information_momentum
+    specialization: information diffusion and momentum
+    scope_tags:
+      - momentum
+    research_brief: >
+      Study gradual information diffusion, investor underreaction, and delayed
+      incorporation of firm-specific information. Avoid simply restating
+      conventional price momentum.
+    context_refs:
+      - information-diffusion
+  - researcher_id: liquidity_dynamics
+    specialization: liquidity and trading frictions
+    scope_tags:
+      - liquidity
+    research_brief: >
+      Study liquidity shocks, order imbalance, trading costs, and compensation
+      for bearing liquidity risk. Distinguish temporary liquidity pressure from
+      persistent illiquidity.
+    context_refs:
+      - market-microstructure

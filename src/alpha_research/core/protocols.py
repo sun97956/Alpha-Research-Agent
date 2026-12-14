@@ -44,3 +44,16 @@ class DeterministicEvaluator(Protocol):
     def evaluate(self, candidate: FactorCandidate) -> Sequence[MetricValue]:
         """Compute metrics from versioned data; never delegate calculations to an LLM."""
         ...
+
+
+
+class ResultAnalyst(Protocol):
+    def analyze(
+        self,
+        hypothesis: HypothesisCard,
+        candidate: FactorCandidate,
+        review: ReviewDecision,
+        metrics: Sequence[MetricValue],
+    ) -> ResearchMemoryEntry | None:
+        """Turn measured outcomes into evidence-linked memory, or return None."""
+        ...

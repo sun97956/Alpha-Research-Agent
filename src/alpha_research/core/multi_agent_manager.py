@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Mapping
+from collections.abc import Mapping
 
 from alpha_research.core.multi_agent import (
     MultiAgentScheduler,

@@ -54,6 +54,7 @@ class ResultAnalyst(Protocol):
         candidate: FactorCandidate,
         review: ReviewDecision,
         metrics: Sequence[MetricValue],
+        round_id: str,
     ) -> ResearchMemoryEntry | None:
         """Turn measured outcomes into evidence-linked memory, or return None."""
         ...

@@ -104,6 +104,7 @@ class MemoryStore:
         limit: int = 10,
         entry_types: Iterable[str] | None = None,
         include_shared: bool = True,
+        include_private: bool = True,
     ) -> list[MemorySearchResult]:
         """Retrieve owner's private and shared memories using BM25 lexical ranking."""
         if not owner_id.strip():
@@ -111,7 +112,7 @@ class MemoryStore:
         if limit < 1:
             raise ValueError("limit must be positive")
 
-        entries = self._read(self._private_path(owner_id))
+        entries = self._read(self._private_path(owner_id)) if include_private else []
         if include_shared:
             entries.extend(self._read(self._shared_path))
 
@@ -205,6 +206,7 @@ class MemoryStore:
         limit: int = 10,
         entry_types: Iterable[str] | None = None,
         include_shared: bool = True,
+        include_private: bool = True,
     ) -> list[ResearchMemoryEntry]:
         return [
             result.entry
@@ -214,5 +216,6 @@ class MemoryStore:
                 limit=limit,
                 entry_types=entry_types,
                 include_shared=include_shared,
+                include_private=include_private,
             )
         ]

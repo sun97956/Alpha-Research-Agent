@@ -1,0 +1,65 @@
+name: Real Data Smoke Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  real-data-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out research agent
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install project
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+      - name: Download released market data
+        run: |
+          mkdir -p "$RUNNER_TEMP/alpha-data-unpack" "$RUNNER_TEMP/alpha-data"
+          curl --fail --location --retry 3 --retry-delay 2 \
+            https://github.com/sun97956/Alpha-Mining-Harness/releases/download/data/data.zip \
+            --output "$RUNNER_TEMP/data.zip"
+          unzip -q "$RUNNER_TEMP/data.zip" -d "$RUNNER_TEMP/alpha-data-unpack"
+          python - <<'PY'
+          from pathlib import Path
+          import shutil
+          root = Path("${{ runner.temp }}") / "alpha-data-unpack"
+          target = Path("${{ runner.temp }}") / "alpha-data"
+          required = {"panel.parquet", "securities.parquet", "membership_intervals.parquet", "spy_benchmark.parquet"}
+          candidates = [p.parent for p in root.rglob("panel.parquet") if required.issubset({x.name for x in p.parent.glob("*.parquet")})]
+          if len(candidates) != 1:
+              raise SystemExit(f"Expected one directory containing the four required tables; found: {candidates}")
+          for name in required | {"precomp_fields.parquet"}:
+              source = candidates[0] / name
+              if source.exists():
+                  shutil.copy2(source, target / name)
+          print("Normalized data directory:", target)
+          PY
+      - name: Validate Parquet schemas and seed catalog
+        run: |
+          python scripts/preflight_smoke_test.py \
+            --data-dir "$RUNNER_TEMP/alpha-data" \
+            --seed-pool population.json
+      - name: Run deterministic factor evaluation
+        run: |
+          python -m alpha_research.evaluation.runner \
+            --formula 'rank(delta(close, 5))' \
+            --data-dir "$RUNNER_TEMP/alpha-data" \
+            --load-end 2016-12-31 \
+            --start-date 2016-01-04 \
+            --end-date 2016-11-30 \
+            --expected-direction -1 \
+            --output results/real_data_smoke_evaluation.json
+      - name: Upload smoke-test result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-data-smoke-results
+          path: results/real_data_smoke_evaluation.json
+          if-no-files-found: warn

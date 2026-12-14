@@ -6,7 +6,11 @@ from .multi_agent import (
     ResearcherBudget,
     ResearcherProfile,
 )
-from .multi_agent_manager import MultiAgentResearchManager, MultiAgentRoundResult
+from .multi_agent_manager import (
+    MultiAgentResearchManager,
+    MultiAgentRoundResult,
+    ResearcherRoundSummary,
+)
 from .research_loop import ResearchLoop, ResearchLoopLimits, ResearchRoundResult
 from .schemas import (
     ExperimentSpec,
@@ -28,7 +32,7 @@ __all__ = [
     "MultiAgentScheduler",
     "ResearchAssignment",
     "ResearcherBudget",
-    "ResearcherProfile",
+    "ResearcherProfile",\n    "ResearcherRoundSummary",
     "ResearchLoop",
     "ResearchLoopLimits",
     "ResearchMemoryEntry",

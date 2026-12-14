@@ -8,9 +8,9 @@ from .schemas import (
     FactorCandidate,
     HypothesisCard,
     MetricValue,
+    ResearchMemoryEntry,
     ResearchTask,
     ReviewDecision,
-    ResearchMemoryEntry,
 )
 
 

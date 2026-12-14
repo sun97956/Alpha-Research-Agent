@@ -21,10 +21,13 @@ Candidate budgets and downstream model budgets must be matched. If exact matchin
 
 ## 3. Data chronology
 
-The intended project design is:
+The frozen chronology is split into distinct roles:
 
-- **2000–2019:** research development period. Methods may generate, revise, and select factors using information available within this period. Hyperparameters and selection rules must be chosen without consulting the final test results.
-- **2020 onward:** exploratory out-of-sample evaluation period under a frozen protocol.
+- **2000–2016:** factor research and candidate selection. Agents may generate hypotheses, modify formulas, and select candidates using only information available by 2016-12-31. Signal dates used for candidate evaluation end at 2016-11-30 so 20-trading-day labels are mature.
+- **2017–2019:** factor-pool validation. Use this period to assess stability and decide whether the pool is frozen. Do not expose it to hypothesis generation or formula modification during the research rounds.
+- **2020 onward:** exploratory out-of-sample evaluation using the frozen factor pool and downstream model protocol.
+
+For LightGBM tree-count tuning, use a separate inner split inside the pre-2017 research history: train on 2000–2012 and choose the iteration count on 2013–2016, with a 21-trading-day purge. Then refit the final downstream model on all eligible 2000–2019 observations before evaluating 2020 onward. This keeps model tuning separate from the 2017–2019 factor validation period.
 
 Important limitation: the 2020–2026 LightGBM results were already inspected in earlier project work. They are therefore not a pristine blind test and must not be used repeatedly for method selection. The current result is an exploratory reference. For confirmatory claims, freeze the full protocol and use genuinely unseen future data or another untouched period.
 
@@ -79,14 +82,17 @@ Do not backfill pre-birth periods as if the factor had been selected then. Track
 
 ## 7. Downstream LightGBM protocol
 
-The current V1 reference uses:
-- 50 seed factors;
-- daily cross-sectional percentile ranks as inputs;
-- daily forward-return percentile rank as the regression target;
-- validation within the pre-2020 research period;
-- final training on 2000–2019 rows;
+The current V2 implementation uses:
+- one frozen factor pool as the feature set;
+- each factor transformed to a daily cross-sectional percentile rank;
+- forward 20-trading-day return transformed to a daily cross-sectional percentile-rank regression target;
+- LightGBM tree-count tuning on 2000–2012 training rows and 2013–2016 validation rows;
+- a 21-trading-day purge at the tuning boundary;
+- final refitting on all eligible 2000–2019 rows, with the final label-maturity purge before 2020;
 - one exploratory evaluation on 2020–2026;
-- daily Rank IC, ICIR, annual summaries, and HAC t-statistics.
+- daily Rank IC, ICIR, positive-day rate, coverage, cross-sectional counts, and HAC t-statistics.
+
+The evaluator uses the point-in-time membership mask for features and target ranking at the signal date. Forward-return labels are calculated from unmasked raw close prices so a stock leaving the index during the holding period does not lose its outcome merely because of future membership.
 
 For a fair A/B/C/D comparison, every group must use the same:
 - feature preprocessing and label;

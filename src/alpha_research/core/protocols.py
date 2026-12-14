@@ -1,0 +1,45 @@
+"""Protocols separating agent reasoning from deterministic evaluation."""
+from __future__ import annotations
+
+from typing import Protocol, Sequence
+
+from .schemas import (
+    FactorCandidate,
+    HypothesisCard,
+    MetricValue,
+    ResearchTask,
+    ReviewDecision,
+    ResearchMemoryEntry,
+)
+
+
+class Researcher(Protocol):
+    def propose(
+        self,
+        task: ResearchTask,
+        relevant_memory: Sequence[ResearchMemoryEntry],
+    ) -> Sequence[HypothesisCard]:
+        """Return hypotheses written before candidate evaluation."""
+        ...
+
+
+class FactorBuilder(Protocol):
+    def construct(
+        self,
+        hypothesis: HypothesisCard,
+        researcher_id: str,
+    ) -> Sequence[FactorCandidate]:
+        """Translate a reviewed hypothesis into formula candidates."""
+        ...
+
+
+class Reviewer(Protocol):
+    def review(self, candidate: FactorCandidate) -> ReviewDecision:
+        """Return accept/revise/reject with explicit rationale."""
+        ...
+
+
+class DeterministicEvaluator(Protocol):
+    def evaluate(self, candidate: FactorCandidate) -> Sequence[MetricValue]:
+        """Compute metrics from versioned data; never delegate calculations to an LLM."""
+        ...

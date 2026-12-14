@@ -81,3 +81,36 @@ tests/          # unit and integration tests
 ## Development status
 
 See [roadmap](docs/roadmap.md). The first milestone is to establish stable schemas, data contracts, and a reproducible seed-pool baseline before implementing multi-agent orchestration.
+
+
+## Implemented deterministic core
+
+The first quantitative-core modules are now implemented in V2:
+
+- `factor/formula_engine.py`: V1 formula semantics with configurable local data paths.
+- `factor/validation.py`: formula whitelist, operator-count, and rolling-window checks.
+- `evaluation/labels.py`: forward-return labels with explicit signal timing.
+- `evaluation/metrics.py`: daily Rank IC, ICIR, coverage, and Newey-West HAC t-statistics.
+- `evaluation/runner.py`: formula-to-metrics runner and command-line interface.
+
+Important point-in-time rule: formula inputs use the signal-date membership mask, while forward-return labels use unmasked raw close prices. Future index membership must not decide whether a historical signal's target is available. Static sector operators are disabled by default until historical sector classifications are verified.
+
+See [deterministic core documentation](docs/deterministic_core.md) for implementation details, assumptions, and current limitations.
+
+### Evaluate one formula locally
+
+Install the project, place the V1 Parquet files in a local data directory, and run:
+
+```bash
+pip install -e ".[dev]"
+python -m alpha_research.evaluation.runner \
+  --formula "rank(close / delay(close, 5) - 1)" \
+  --data-dir ./data \
+  --load-end 2019-12-31 \
+  --start-date 2000-01-03 \
+  --end-date 2019-11-29 \
+  --expected-direction 1 \
+  --output results/example_factor.json
+```
+
+This is a deterministic single-factor evaluation tool. The multi-agent research loop and experiment registry are not yet implemented.

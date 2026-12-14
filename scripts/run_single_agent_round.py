@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""Run one bounded, model-backed quantitative research round."""
+from __future__ import annotations
+
+import argparse
+import json
+from dataclasses import asdict
+from pathlib import Path
+
+from alpha_research.agents import (
+    OpenCodeCLI,
+    OpenCodeFactorBuilder,
+    OpenCodeResearcher,
+    OpenCodeResultAnalyst,
+    OpenCodeReviewer,
+)
+from alpha_research.core import ResearchLoop, ResearchLoopLimits, ResearchTask
+from alpha_research.evaluation import (
+    DeterministicFactorEvaluator,
+    load_evaluation_context,
+)
+from alpha_research.factor.validation import FormulaConstraints
+from alpha_research.memory import MemoryStore
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Run one single-agent hypothesis-to-factor research round."
+    )
+    parser.add_argument("--data-dir", required=True, help="Directory containing V1 Parquet data")
+    parser.add_argument("--question", required=True, help="Research question for this round")
+    parser.add_argument(
+        "--scope",
+        action="append",
+        required=True,
+        help="Research direction; repeat this option for multiple directions",
+    )
+    parser.add_argument("--researcher-id", default="researcher-01")
+    parser.add_argument("--budget-id", default="single-agent-v1")
+    parser.add_argument("--round-id", default=None)
+    parser.add_argument("--model", default=None, help="Optional OpenCode model ID: provider/model")
+    parser.add_argument("--opencode-bin", default="opencode")
+    parser.add_argument("--project-dir", default=".", help="Project root containing .opencode/agents")
+    parser.add_argument("--load-end", default="2019-12-31")
+    parser.add_argument("--data-as-of", default=None)
+    parser.add_argument("--start-date", default="2000-01-03")
+    parser.add_argument("--end-date", default="2019-11-29")
+    parser.add_argument("--horizon", type=int, default=20)
+    parser.add_argument("--max-hypotheses", type=int, default=4)
+    parser.add_argument("--max-candidates", type=int, default=8)
+    parser.add_argument("--max-evaluations", type=int, default=8)
+    parser.add_argument("--candidates-per-hypothesis", type=int, default=2)
+    parser.add_argument("--max-operators", type=int, default=15)
+    parser.add_argument("--max-rolling-window", type=int, default=252)
+    parser.add_argument("--min-cross-section", type=int, default=30)
+    parser.add_argument("--hac-lags", type=int, default=20)
+    parser.add_argument("--timeout-seconds", type=int, default=300)
+    parser.add_argument("--artifact-root", default="experiments")
+    parser.add_argument("--memory-root", default="memory")
+    parser.add_argument("--memory-limit", type=int, default=8)
+    parser.add_argument(
+        "--share-analyst-memory",
+        action="store_true",
+        help="Allow ResultAnalyst to write lessons to shared memory by default",
+    )
+    return parser.parse_args()
+
+
+def main() -> int:
+    args = parse_args()
+    if args.horizon < 1:
+        raise ValueError("--horizon must be positive")
+
+    project_dir = Path(args.project_dir).resolve()
+    target_definition = (
+        f"close(t+{args.horizon + 1}) / close(t+1) - 1 "
+        f"({args.horizon}-trading-day forward return)"
+    )
+    task = ResearchTask(
+        task_id=args.round_id or "single-agent-task",
+        research_question=args.question,
+        scope=tuple(args.scope),
+        data_as_of=args.data_as_of or args.load_end,
+        budget_id=args.budget_id,
+        target_definition=target_definition,
+        context_refs=("v1-point-in-time-market-panel",),
+    )
+
+    # Market data are loaded exactly once for all candidate evaluations in this round.
+    context = load_evaluation_context(
+        data_dir=args.data_dir,
+        load_end=args.load_end,
+        horizon=args.horizon,
+        allow_static_sector=False,
+    )
+    constraints = FormulaConstraints(
+        max_operators=args.max_operators,
+        max_rolling_window=args.max_rolling_window,
+    )
+    evaluator = DeterministicFactorEvaluator(
+        context=context,
+        start_date=args.start_date,
+        end_date=args.end_date,
+        min_cross_section=args.min_cross_section,
+        hac_lags=args.hac_lags,
+        constraints=constraints,
+        allow_static_sector=False,
+    )
+
+    cli = OpenCodeCLI(
+        executable=args.opencode_bin,
+        model=args.model,
+        cwd=project_dir,
+        timeout_seconds=args.timeout_seconds,
+        archived=True,
+    )
+    loop = ResearchLoop(
+        artifact_root=args.artifact_root,
+        limits=ResearchLoopLimits(
+            max_hypotheses=args.max_hypotheses,
+            max_candidates=args.max_candidates,
+            max_evaluations=args.max_evaluations,
+        ),
+    )
+    memory_store = MemoryStore(args.memory_root)
+
+    result = loop.run_round(
+        task=task,
+        researcher_id=args.researcher_id,
+        researcher=OpenCodeResearcher(
+            cli=cli,
+            max_hypotheses=args.max_hypotheses,
+        ),
+        factor_builder=OpenCodeFactorBuilder(
+            cli=cli,
+            max_candidates_per_hypothesis=args.candidates_per_hypothesis,
+        ),
+        reviewer=OpenCodeReviewer(cli),
+        evaluator=evaluator,
+        analyst=OpenCodeResultAnalyst(
+            cli,
+            default_visibility="shared" if args.share_analyst_memory else "private",
+        ),
+        memory_store=memory_store,
+        memory_limit=args.memory_limit,
+        round_id=args.round_id,
+    )
+    print(json.dumps(asdict(result), ensure_ascii=False, indent=2))
+    print(f"Round ledger: {result.ledger_path}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -64,6 +64,11 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--data-dir", required=True)
     parser.add_argument("--candidate-pool", required=True)
+    parser.add_argument(
+        "--include-nonactive",
+        action="store_true",
+        help="Include pending candidate rows such as 待人工冻结; use for C/D pools",
+    )
     parser.add_argument("--records-dir", required=True)
     parser.add_argument("--output-records-dir", required=True)
     parser.add_argument("--output-pool", required=True)
@@ -93,9 +98,10 @@ def main() -> int:
             "output-records-dir must be separate from and outside records-dir"
         )
 
-    factors = load_seed_catalog(pool_path, active_only=False)
+    factors = load_validation_pool(pool_path, include_nonactive=args.include_nonactive)
     if not factors:
-        raise ValueError("candidate pool contains no factors")
+        pool_kind = "candidate pool" if args.include_nonactive else "active factor pool"
+        raise ValueError(f"{pool_kind} contains no factors")
     context = load_evaluation_context(
         data_dir=data_dir,
         load_end=args.load_end,
@@ -181,6 +187,7 @@ def main() -> int:
         "load_end": args.load_end,
         "candidate_pool": str(pool_path),
         "candidate_pool_sha256": _sha256(pool_path),
+        "include_nonactive": args.include_nonactive,
         "records_dir": str(records_dir),
         "output_records_dir": str(output_records_dir),
         "validation_periods": [

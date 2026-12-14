@@ -51,6 +51,7 @@ class ResearchRoundResult:
     accepted_count: int
     revise_count: int
     rejected_count: int
+    evaluation_attempt_count: int
     evaluated_count: int
     memory_update_count: int
     invalid_count: int
@@ -166,6 +167,7 @@ class ResearchLoop:
         accepted_count = 0
         revise_count = 0
         rejected_count = 0
+        evaluation_attempt_count = 0
         evaluated_count = 0
         evaluation_failure_count = 0
         invalid_count = 0
@@ -309,13 +311,14 @@ class ResearchLoop:
                     continue
                 accepted_count += 1
 
-                if evaluated_count >= self.limits.max_evaluations:
+                if evaluation_attempt_count >= self.limits.max_evaluations:
                     journal.append(
                         "evaluation_skipped_budget",
                         {"candidate_id": candidate.candidate_id},
                     )
                     continue
 
+                evaluation_attempt_count += 1
                 try:
                     metrics = list(evaluator.evaluate(candidate))
                 except Exception as exc:
@@ -374,6 +377,7 @@ class ResearchLoop:
                 accepted_count=accepted_count,
                 revise_count=revise_count,
                 rejected_count=rejected_count,
+                evaluation_attempt_count=evaluation_attempt_count,
                 evaluated_count=evaluated_count,
                 memory_update_count=memory_count,
                 invalid_count=invalid_count,

@@ -1,6 +1,7 @@
 """Minimal single-round research orchestration without a model-runtime dependency."""
 from __future__ import annotations
 
+import ast
 import hashlib
 import re
 from collections import Counter
@@ -22,6 +23,7 @@ from alpha_research.core.schemas import (
     ResearchMemoryEntry,
     ResearchTask,
 )
+from alpha_research.factor.validation import FormulaConstraints, validate_formula
 from alpha_research.memory.store import MemoryStore
 from alpha_research.storage.journal import JsonlJournal
 
@@ -51,6 +53,8 @@ class ResearchRoundResult:
     rejected_count: int
     evaluated_count: int
     memory_update_count: int
+    invalid_count: int
+    evaluation_failure_count: int
     ledger_path: str
 
 
@@ -66,9 +70,11 @@ class ResearchLoop:
         self,
         artifact_root: str | Path = "experiments",
         limits: ResearchLoopLimits | None = None,
+        formula_constraints: FormulaConstraints | None = None,
     ) -> None:
         self.artifact_root = Path(artifact_root)
         self.limits = limits or ResearchLoopLimits()
+        self.formula_constraints = formula_constraints or FormulaConstraints()
 
     def run_round(
         self,
@@ -84,6 +90,7 @@ class ResearchLoop:
         memory_query: str | None = None,
         memory_limit: int = 8,
         round_id: str | None = None,
+        existing_formulas: Sequence[str] = (),
     ) -> ResearchRoundResult:
         if not researcher_id.strip():
             raise ValueError("researcher_id must be non-empty")
@@ -160,7 +167,13 @@ class ResearchLoop:
         revise_count = 0
         rejected_count = 0
         evaluated_count = 0
+        evaluation_failure_count = 0
+        invalid_count = 0
         memory_count = 0
+        known_formula_keys = {
+            _formula_key(formula) for formula in existing_formulas if formula.strip()
+        }
+        seen_formula_keys: set[str] = set()
 
         try:
             try:
@@ -248,6 +261,37 @@ class ResearchLoop:
 
             for candidate in candidates_to_review:
                 journal.append("candidate_registered", candidate)
+                formula_key = _formula_key(candidate.formula)
+                if formula_key in known_formula_keys or formula_key in seen_formula_keys:
+                    invalid_count += 1
+                    journal.append(
+                        "candidate_static_rejected",
+                        {
+                            "candidate_id": candidate.candidate_id,
+                            "reason": "duplicate_formula",
+                        },
+                    )
+                    continue
+                seen_formula_keys.add(formula_key)
+
+                validation = validate_formula(
+                    candidate.formula,
+                    constraints=self.formula_constraints,
+                    allow_static_sector=False,
+                )
+                if not validation.accepted:
+                    invalid_count += 1
+                    journal.append(
+                        "candidate_static_rejected",
+                        {
+                            "candidate_id": candidate.candidate_id,
+                            "reason": "formula_validation_failed",
+                            "operator_count": validation.operator_count,
+                            "reasons": list(validation.reasons),
+                        },
+                    )
+                    continue
+
                 originating_hypothesis = hypothesis_by_id[candidate.hypothesis_id]
                 try:
                     decision = reviewer.review(originating_hypothesis, candidate)
@@ -272,7 +316,19 @@ class ResearchLoop:
                     )
                     continue
 
-                metrics = list(evaluator.evaluate(candidate))
+                try:
+                    metrics = list(evaluator.evaluate(candidate))
+                except Exception as exc:
+                    evaluation_failure_count += 1
+                    journal.append(
+                        "candidate_evaluation_failed",
+                        {
+                            "candidate_id": candidate.candidate_id,
+                            "error_type": type(exc).__name__,
+                            "message": str(exc),
+                        },
+                    )
+                    continue
                 evaluated_count += 1
                 journal.append(
                     "candidate_evaluated",
@@ -320,6 +376,8 @@ class ResearchLoop:
                 rejected_count=rejected_count,
                 evaluated_count=evaluated_count,
                 memory_update_count=memory_count,
+                invalid_count=invalid_count,
+                evaluation_failure_count=evaluation_failure_count,
                 ledger_path=str(journal.path),
             )
             journal.append("round_completed", asdict(result))
@@ -330,3 +388,12 @@ class ResearchLoop:
                 {"error_type": type(exc).__name__, "message": str(exc)},
             )
             raise
+
+
+
+def _formula_key(formula: str) -> str:
+    """Canonicalize formula syntax so whitespace-only variants are duplicates."""
+    try:
+        return ast.dump(ast.parse(formula, mode="eval"), include_attributes=False)
+    except SyntaxError:
+        return formula.strip()

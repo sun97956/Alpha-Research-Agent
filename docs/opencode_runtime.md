@@ -26,6 +26,21 @@ Other event types such as step boundaries are retained in the raw event tuple bu
 Official CLI docs: https://opencode.ai/docs/cli/commands/
 OpenCode CLI event emitter implementation: https://github.com/anomalyco/opencode/blob/dev/packages/cli/src/run/noninteractive.ts
 
+## Global model-invocation budget
+
+`OpenCodeCLI` supports a hard cap through `max_calls`. The counter is shared
+by every role adapter using that CLI instance, so a multi-agent round has one
+global limit across all researchers, builders, reviewers, and analysts.
+Attempts that time out or fail still consume one invocation. Calls beyond the
+limit are rejected before starting another process.
+
+Both round scripts expose `--llm-call-budget` (default: 64) and report actual
+invocations in their JSON summary. Use the same value for single-agent and
+multi-agent comparisons. If the cap is exhausted, the current round stops with
+a budget error; inspect its append-only ledgers before deciding whether to
+resume or rerun. This counts CLI invocations, not provider tokens or monetary
+cost, which remain separate measurements.
+
 ## Role adapters
 
 | Role ID | Python implementation | Output |

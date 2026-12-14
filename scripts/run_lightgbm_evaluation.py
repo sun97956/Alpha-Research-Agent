@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 
 from alpha_research.evaluation.context import load_evaluation_context
 from alpha_research.evaluation.lightgbm import (
@@ -98,6 +97,7 @@ def main() -> int:
     result, predictions = run_lightgbm_evaluation(
         context=context,
         factor_formulas=formulas,
+        config=config,
     )
     json_path, parquet_path = save_lightgbm_result(
         result,

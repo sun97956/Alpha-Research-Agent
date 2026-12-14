@@ -20,6 +20,7 @@ from alpha_research.core.schemas import (
     ResearchMemoryEntry,
     ResearchTask,
 )
+from alpha_research.memory.store import MemoryStore
 from alpha_research.storage.journal import JsonlJournal
 
 
@@ -77,6 +78,9 @@ class ResearchLoop:
         evaluator: DeterministicEvaluator,
         relevant_memory: Sequence[ResearchMemoryEntry] = (),
         analyst: ResultAnalyst | None = None,
+        memory_store: MemoryStore | None = None,
+        memory_query: str | None = None,
+        memory_limit: int = 8,
         round_id: str | None = None,
     ) -> ResearchRoundResult:
         if not researcher_id.strip():
@@ -94,8 +98,22 @@ class ResearchLoop:
                 f"research round already exists and is immutable: {ledger_path}"
             )
         journal = JsonlJournal(ledger_path, round_id=chosen_round_id)
+        if memory_limit < 1:
+            raise ValueError("memory_limit must be positive")
+        memory_context = list(relevant_memory)
+        if memory_store is not None:
+            retrieved = memory_store.retrieve(
+                owner_id=researcher_id,
+                query=memory_query or task.research_question,
+                limit=memory_limit,
+            )
+            seen_memory_ids = {entry.memory_id for entry in memory_context}
+            memory_context.extend(
+                entry for entry in retrieved if entry.memory_id not in seen_memory_ids
+            )
+
         journal.append("task_created", task)
-        journal.append("memory_context_loaded", list(relevant_memory))
+        journal.append("memory_context_loaded", memory_context)
 
         hypotheses: list[HypothesisCard] = []
         candidates: list[FactorCandidate] = []
@@ -106,7 +124,7 @@ class ResearchLoop:
         memory_count = 0
 
         try:
-            proposed = list(researcher.propose(task, relevant_memory))
+            proposed = list(researcher.propose(task, memory_context))
             journal.append("hypotheses_proposed", proposed)
             if len(proposed) > self.limits.max_hypotheses:
                 journal.append(
@@ -229,6 +247,15 @@ class ResearchLoop:
                                 "analyst memory update must reference this round_id "
                                 "in source_experiment_ids"
                             )
+                        if (
+                            memory_update.visibility == "private"
+                            and memory_update.owner_id != researcher_id
+                        ):
+                            raise ValueError(
+                                "private memory owner_id must match the researcher_id"
+                            )
+                        if memory_store is not None:
+                            memory_store.append(memory_update)
                         journal.append("memory_updated", memory_update)
                         memory_count += 1
 

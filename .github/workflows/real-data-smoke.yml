@@ -130,6 +130,7 @@ jobs:
           )
           save_lifecycle_record(record, lifecycle_record_path(records_dir, factor_id))
           PY
+      # The lifecycle script defaults to ACTIVE-only; include pending C/D rows explicitly.
       - name: Run real-data lifecycle validation
         run: |
           python scripts/validate_factor_lifecycle.py \

@@ -437,6 +437,17 @@ class ResearchLoop:
                         "metrics": metrics,
                     },
                 )
+                journal.append(
+                    "factor_lifecycle_initialized",
+                    {
+                        "factor_id": candidate.candidate_id,
+                        "formula": candidate.formula,
+                        "status": "PROVISIONAL",
+                        "born_at": candidate.submitted_at,
+                        "birth_period_end": task.data_as_of,
+                        "reason": "review_accepted_and_deterministic_evaluation_completed",
+                    },
+                )
 
                 if analyst is not None:
                     try:

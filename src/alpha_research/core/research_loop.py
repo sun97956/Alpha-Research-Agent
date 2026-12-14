@@ -195,6 +195,10 @@ class ResearchLoop:
 
             seen_hypothesis_ids: set[str] = set()
             for hypothesis in hypotheses:
+                if hypothesis.target_definition != task.target_definition:
+                    raise ValueError(
+                        f"hypothesis {hypothesis.hypothesis_id} changes the task target definition"
+                    )
                 if hypothesis.task_id != task.task_id:
                     raise ValueError(
                         f"hypothesis {hypothesis.hypothesis_id} references "
@@ -243,6 +247,10 @@ class ResearchLoop:
                     if candidate.researcher_id != researcher_id:
                         raise ValueError(
                             f"candidate {candidate.candidate_id} has mismatched researcher id"
+                        )
+                    if candidate.expected_direction != hypothesis.expected_direction:
+                        raise ValueError(
+                            f"candidate {candidate.candidate_id} changes its hypothesis direction"
                         )
                     candidates.append(candidate)
 

@@ -41,7 +41,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--question", required=True, help="Parent research question")
     parser.add_argument("--budget-id", default="multi-agent-v1")
     parser.add_argument("--round-id", default=None)
-    parser.add_argument("--model", default=None, help="Optional OpenCode model ID: provider/model")
+    parser.add_argument(
+        "--model", default=None, help="Optional OpenCode model ID: provider/model"
+    )
     parser.add_argument("--opencode-bin", default="opencode")
     parser.add_argument(
         "--project-dir", default=".", help="Project root containing .opencode/agents"

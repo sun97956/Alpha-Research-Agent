@@ -2,11 +2,10 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from collections.abc import Sequence
-from typing import Any
 
 from alpha_research.core.protocols import (
     DeterministicEvaluator,
@@ -18,7 +17,6 @@ from alpha_research.core.protocols import (
 from alpha_research.core.schemas import (
     FactorCandidate,
     HypothesisCard,
-    MetricValue,
     ResearchMemoryEntry,
     ResearchTask,
 )
@@ -128,6 +126,13 @@ class ResearchLoop:
                 seen_hypothesis_ids.add(hypothesis.hypothesis_id)
                 journal.append("hypothesis_registered", hypothesis)
 
+                if len(candidates) >= self.limits.max_candidates:
+                    journal.append(
+                        "candidate_generation_skipped_budget",
+                        {"hypothesis_id": hypothesis.hypothesis_id},
+                    )
+                    continue
+
                 proposed_candidates = list(
                     factor_builder.construct(hypothesis, researcher_id)
                 )
@@ -138,7 +143,17 @@ class ResearchLoop:
                         "candidates": proposed_candidates,
                     },
                 )
-                for candidate in proposed_candidates:
+                remaining_budget = self.limits.max_candidates - len(candidates)
+                if len(proposed_candidates) > remaining_budget:
+                    journal.append(
+                        "candidate_budget_applied",
+                        {
+                            "hypothesis_id": hypothesis.hypothesis_id,
+                            "proposed": len(proposed_candidates),
+                            "used": remaining_budget,
+                        },
+                    )
+                for candidate in proposed_candidates[:remaining_budget]:
                     if candidate.hypothesis_id != hypothesis.hypothesis_id:
                         raise ValueError(
                             f"candidate {candidate.candidate_id} has mismatched hypothesis id"

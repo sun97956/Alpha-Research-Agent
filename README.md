@@ -23,7 +23,7 @@ The planned comparison is:
 - **C — Single agent:** one researcher with reviewer and result analyst.
 - **D — Multi-agent:** independent researchers with distinct contexts and controlled collaboration.
 
-The current runnable work is Group C's sequential single-agent MVP plus the deterministic evaluation layer. The Group D scheduler primitive exists, but multi-agent execution and independent-context experiments are not yet runnable. Groups B, full D, ablations, and the final comparison runner remain future work. Evidence-based factor lifecycle management is implemented as a separate deterministic module.
+The current runnable work is Group C's sequential single-agent MVP plus the deterministic evaluation layer. The Group D execution MVP exists with deterministic scheduling and isolated memory-context tests, but live multi-model runs and independent-context experiments remain outstanding. Groups B, controlled D experiments, ablations, and the final comparison runner remain future work. Evidence-based factor lifecycle management is implemented as a separate deterministic module.
 
 ## Frozen data chronology
 
@@ -85,7 +85,7 @@ By default, the Researcher can only see data through 2016-12-31, and candidate s
 
 The run writes an append-only JSONL ledger under `experiments/` and private/shared BM25 memory under `memory/`. The loop supports a bounded reviewer-guided revision cycle (one revision by default), revalidates revised formulas in Python, and records both the previous and revised candidate in the immutable ledger. A completed accepted evaluation initializes the candidate as PROVISIONAL. Subsequent non-overlapping post-birth OOS blocks update its lifecycle record; only ACTIVE records can enter the frozen discovered-pool export. See [factor lifecycle policy](docs/factor_lifecycle.md).
 
-See [single-agent loop](docs/single_agent_loop.md) and [OpenCode runtime](docs/opencode_runtime.md).
+See [single-agent loop](docs/single_agent_loop.md), [multi-agent scheduler](docs/multi_agent_scheduler.md), and [OpenCode runtime](docs/opencode_runtime.md).
 
 ## Run the frozen-pool LightGBM evaluation
 
@@ -108,7 +108,7 @@ See [LightGBM protocol](docs/lightgbm_protocol.md) for feature construction, tar
 ```text
 src/alpha_research/
   agents/       # OpenCode runtime and structured role adapters
-  core/         # schemas, bounded research loop, and deterministic multi-agent scheduler
+  core/         # schemas, bounded research loop, and multi-agent manager/scheduler
   factor/       # V1 formula engine, validation, seed catalog
   evaluation/   # Rank IC/HAC and LightGBM
   memory/       # private/shared lexical memory

@@ -33,6 +33,16 @@ class FactorBuilder(Protocol):
         """Translate a reviewed hypothesis into formula candidates."""
         ...
 
+    def revise(
+        self,
+        hypothesis: HypothesisCard,
+        candidate: FactorCandidate,
+        decision: ReviewDecision,
+        researcher_id: str,
+    ) -> FactorCandidate:
+        """Return a complete revision that addresses reviewer feedback."""
+        ...
+
 
 class Reviewer(Protocol):
     def review(

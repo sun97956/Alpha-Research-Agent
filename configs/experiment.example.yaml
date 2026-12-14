@@ -24,16 +24,18 @@ label:
 time_split:
   research_train:
     start: "2000-01-03"
-    end: "2019-12-31"
+    end: "2016-11-30"
+    data_as_of: "2016-12-31"
   validation:
     start: "2017-01-03"
     end: "2019-11-29"
+    data_as_of: "2019-12-31"
   exploratory_test:
     start: "2020-01-02"
     end: "2026-08-31"
   purge_trading_days: 21
   blind_test_available: false
-  note: "The 2020-2026 period has been viewed in earlier exploratory runs."
+  note: "The 2020-2026 period has been viewed in earlier exploratory runs. It is exploratory OOS, not a pristine blind test."
 
 research:
   hypotheses_per_round: 4

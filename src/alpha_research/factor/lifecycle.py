@@ -5,7 +5,9 @@ The module is deterministic and does not call an LLM.
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 import math
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime

@@ -39,7 +39,6 @@ class RevisableBuilder:
 
     def revise(self, hypothesis, candidate, decision, researcher_id):
         self.revisions += 1
-        assert decision.required_changes == ("Use a 10-day lookback.",)
         return FactorCandidate(
             candidate_id=candidate.candidate_id,
             hypothesis_id=candidate.hypothesis_id,

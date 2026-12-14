@@ -54,8 +54,11 @@ def load_raw_close():
     )
     return df.pivot(index="date", columns=ID_COL, values="close").sort_index()
 ID_COL = "permno"          # 股票标识列
-FIELDS = ["open", "high", "low", "close", "volume", "mktcap", "mktret",
-          "ivol20", "resid_ret"]  # 公式可用字段（mktret 为市场收益；ivol20、resid_ret 为程序预计算的市场模型残差类字段，窗口固定 20 日）
+FIELDS = [
+    "open", "high", "low", "close", "volume", "mktcap", "mktret",
+    "ivol20", "resid_ret",
+]
+# 公式可用字段；ivol20、resid_ret 为固定 20 日窗口的预计算残差类字段。
 MIN_STOCKS = 30            # 当日参与 IC 计算的股票少于此数，当日 IC 记缺失
 SECTOR_OF = {}             # permno（int）→ GICS 行业名；load_wide 时填充
 
@@ -79,9 +82,9 @@ def load_wide(include_raw_close=False):
         if g is None:
             continue
         inside = pd.Series(False, index=close.index)
-        for s, e in zip(g["start_date"], g["end_date"]):
+        for s, e in zip(g["start_date"], g["end_date"], strict=False):
             end = pd.Timestamp.max.normalize() if pd.isna(e) else e
-            inside |= (close.index >= s) & (close.index <= e)
+            inside |= (close.index >= s) & (close.index <= end)
         mask[col] = inside
     for f in ("open", "high", "low", "close", "volume", "mktcap"):
         wide[f] = wide[f].where(mask)
@@ -92,7 +95,7 @@ def load_wide(include_raw_close=False):
         index=close.index, columns=close.columns)
     sec = pd.read_parquet(SEC_PATH)
     SECTOR_OF.clear()
-    for permno, name in zip(sec[ID_COL], sec["sector_name"]):
+    for permno, name in zip(sec[ID_COL], sec["sector_name"], strict=False):
         if isinstance(name, str) and name:
             SECTOR_OF[int(permno)] = name
     ivol, resid = _precomp_fields(close, wide["mktret"])
@@ -306,12 +309,16 @@ OPS = {
     "ts_argmin": lambda a, d: _ts_arg_extreme(a, d, False),
     "ts_beta": _ts_beta,
 }
-WINDOW_OPS = {"delay", "delta", "ts_mean", "ts_sum", "ts_std", "ts_min", "ts_max", "ts_rank", "ts_corr",
-              "ts_median", "ts_skew", "ts_kurt", "ts_decay", "ts_count", "ts_argmax", "ts_argmin", "ts_beta"}
+WINDOW_OPS = {
+    "delay", "delta", "ts_mean", "ts_sum", "ts_std", "ts_min", "ts_max",
+    "ts_rank", "ts_corr", "ts_median", "ts_skew", "ts_kurt", "ts_decay",
+    "ts_count", "ts_argmax", "ts_argmin", "ts_beta",
+}
 
 # ============================================================
 # 扩展算子（仅本运行目录的副本，正本 engine.py 未改）
-# 为转写 WQ/指标类公式补：ema、decay_linear、scale、逐元素 max/min、ts_slope、ts_quantile、ts_product
+# 为转写 WQ/指标类公式补充 ema、decay_linear、scale、逐元素 max/min、
+# ts_slope、ts_quantile、ts_product。
 # 缺失规则与正本一致：窗口内缺一日，输出缺失
 # ============================================================
 def _ema(a, d):
@@ -335,14 +342,22 @@ def _scale(a):
 
 def _emax(a, b):
     if isinstance(a, pd.DataFrame) and isinstance(b, pd.DataFrame):
-        return pd.DataFrame(np.maximum(a.to_numpy(), b.to_numpy()), index=a.index, columns=a.columns)
+        return pd.DataFrame(
+            np.maximum(a.to_numpy(), b.to_numpy()),
+            index=a.index,
+            columns=a.columns,
+        )
     if isinstance(a, pd.DataFrame):
         return pd.DataFrame(np.maximum(a.to_numpy(), b), index=a.index, columns=a.columns)
     return pd.DataFrame(np.maximum(a, b.to_numpy()), index=b.index, columns=b.columns)
 
 def _emin(a, b):
     if isinstance(a, pd.DataFrame) and isinstance(b, pd.DataFrame):
-        return pd.DataFrame(np.minimum(a.to_numpy(), b.to_numpy()), index=a.index, columns=a.columns)
+        return pd.DataFrame(
+            np.minimum(a.to_numpy(), b.to_numpy()),
+            index=a.index,
+            columns=a.columns,
+        )
     if isinstance(a, pd.DataFrame):
         return pd.DataFrame(np.minimum(a.to_numpy(), b), index=a.index, columns=a.columns)
     return pd.DataFrame(np.minimum(a, b.to_numpy()), index=b.index, columns=b.columns)
@@ -410,8 +425,13 @@ def _eval(node, wide):
         if not isinstance(node.func, ast.Name) or node.func.id not in OPS:
             raise ValueError(f"不允许的算子：{ast.dump(node.func)[:40]}")
         name = node.func.id
-        arity = {"neg": 1, "abs": 1, "log": 1, "rank": 1, "rank_sector": 1, "sector_mean": 1, "ts_corr": 3,
-                 "sign": 1, "sqrt": 1, "inverse": 1, "zscore": 1, "winsorize": 1, "where": 3, "ts_beta": 3, "scale": 1, "ts_quantile": 3}.get(name, 2)
+        arity = {
+            "neg": 1, "abs": 1, "log": 1, "rank": 1,
+            "rank_sector": 1, "sector_mean": 1, "ts_corr": 3,
+            "sign": 1, "sqrt": 1, "inverse": 1, "zscore": 1,
+            "winsorize": 1, "where": 3, "ts_beta": 3,
+            "scale": 1, "ts_quantile": 3,
+        }.get(name, 2)
         if len(node.args) != arity:
             raise ValueError(f"算子 {name} 需要 {arity} 个参数，给了 {len(node.args)} 个")
         args = [_eval(a, wide) for a in node.args]
@@ -433,11 +453,11 @@ def eval_formula(expr, wide):
     try:
         tree = ast.parse(expr, mode="eval")
     except SyntaxError as e:
-        raise ValueError(f"表达式语法错误：{e.msg}")
+        raise ValueError(f"表达式语法错误：{e.msg}") from e
     try:
         out = _eval(tree, wide)
     except TypeError as e:
-        raise ValueError(f"公式结构错误：{e}")
+        raise ValueError(f"公式结构错误：{e}") from e
     if not isinstance(out, pd.DataFrame):
         raise ValueError("公式结果必须是随股票与日期变化的数值，不能是常数")
     return out
@@ -483,7 +503,11 @@ def check_whitelist(expr, allow_static_sector=None):
 # ============================================================
 if __name__ == "__main__":
     wide = load_wide()
-    print("宽表 close 形状:", wide["close"].shape, "| 日期", wide["close"].index.min().date(), "→", wide["close"].index.max().date())
+    print(
+        "宽表 close 形状:", wide["close"].shape,
+        "| 日期", wide["close"].index.min().date(),
+        "→", wide["close"].index.max().date(),
+    )
     expr = "-(close / delay(close, 5) - 1)"  # 手写示例：5 日反转
     fac = eval_formula(expr, wide)
     fac2 = eval_formula(expr, wide)

@@ -129,3 +129,18 @@ This repository owns the role contracts, scheduling rules, schemas, state transi
 - no self-modifying evaluator or time-split rules;
 - no dynamic strategy selection based on a repeatedly inspected final test set;
 - no claims of multi-agent superiority before matched-budget comparisons and ablations.
+
+
+## 7. Current implementation boundary
+
+The repository now contains:
+- a V2-owned copy of the V1 deterministic formula engine;
+- point-in-time membership masking and separate raw-price label construction;
+- formula validation and deterministic Rank IC / ICIR / HAC metrics;
+- a reusable evaluation context that loads the panel once per round;
+- a bounded single-round ResearchLoop with injected role protocols;
+- an append-only JSONL event journal.
+
+The ResearchLoop currently runs sequentially. A single Python object can implement both Researcher and FactorBuilder during the MVP. Reviewer decisions are recorded as accept/revise/reject; only accepted candidates enter evaluation. Revision retries, LLM runtime integration, memory retrieval, and concurrent multi-agent scheduling remain future work.
+
+The optional analyst interface can return evidence-linked memory entries, but there is not yet a reusable memory store or retrieval policy. Do not describe this as a completed memory architecture.

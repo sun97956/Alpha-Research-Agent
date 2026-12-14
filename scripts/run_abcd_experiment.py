@@ -201,7 +201,7 @@ def _skipped_result_row(
     }
 
 
-def _write_summary(output_dir: Path, rows: list[dict[str, Any]]) -> None
+def _write_summary(output_dir: Path, rows: list[dict[str, Any]]) -> None:
     _write_json(output_dir / "comparison_summary.json", {"runs": rows})
     with (output_dir / "comparison_summary.csv").open(
         "w", newline="", encoding="utf-8-sig"

@@ -63,10 +63,56 @@ jobs:
             --end-date 2016-11-30 \
             --expected-direction -1 \
             --output results/real_data_smoke_evaluation.json
+      - name: Prepare lifecycle validation fixture
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from alpha_research.factor.lifecycle import (
+              FactorLifecycleRecord,
+              lifecycle_record_path,
+              save_lifecycle_record,
+          )
+          root = Path(os.environ["RUNNER_TEMP"])
+          factor_id = "CI-REAL-DATA-LIFECYCLE"
+          formula = "rank(delta(close, 5))"
+          records_dir = root / "lifecycle-records"
+          candidates = {
+              "因子": [{
+                  "种群编号": factor_id,
+                  "公式": formula,
+                  "预期符号": -1,
+                  "状态": "待人工冻结",
+              }]
+          }
+          (root / "lifecycle-candidates.json").write_text(
+              json.dumps(candidates, ensure_ascii=False, indent=2), encoding="utf-8"
+          )
+          record = FactorLifecycleRecord(
+              factor_id=factor_id,
+              formula=formula,
+              born_at="2016-12-31T23:59:00+00:00",
+              birth_period_end="2016-12-31",
+              expected_direction=-1,
+          )
+          save_lifecycle_record(record, lifecycle_record_path(records_dir, factor_id))
+          PY
+      - name: Run real-data lifecycle validation
+        run: |
+          python scripts/validate_factor_lifecycle.py \
+            --data-dir "$RUNNER_TEMP/alpha-data" \
+            --candidate-pool "$RUNNER_TEMP/lifecycle-candidates.json" \
+            --records-dir "$RUNNER_TEMP/lifecycle-records" \
+            --output-records-dir "$RUNNER_TEMP/lifecycle-records-validated" \
+            --output-pool "$RUNNER_TEMP/lifecycle-frozen-pool.json" \
+            --output-report results/real_data_lifecycle_validation.json
       - name: Upload smoke-test result
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: real-data-smoke-results
-          path: results/real_data_smoke_evaluation.json
+          path: |
+            results/real_data_smoke_evaluation.json
+            results/real_data_lifecycle_validation.json
           if-no-files-found: warn

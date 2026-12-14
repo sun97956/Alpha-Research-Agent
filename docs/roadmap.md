@@ -33,7 +33,8 @@
 - [x] Add unit tests for accept/reject flow, budget behavior, and event records.
 - [ ] Add a real LLM-backed researcher/factor-builder adapter.
 - [ ] Add automatic revise-and-resubmit flow.
-- [ ] Add reusable private/shared memory retrieval and evidence-linked memory ranking.
+- [x] Add reusable private/shared memory storage and BM25 lexical retrieval.
+- [x] Integrate memory retrieval and evidence-linked writes into the research loop.
 - [ ] Add a ResultAnalyst implementation and test memory update quality.
 - [ ] Run a fixed-budget single-agent baseline with actual model calls.
 

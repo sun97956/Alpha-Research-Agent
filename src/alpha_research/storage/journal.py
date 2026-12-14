@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 import json
+import uuid
 from dataclasses import asdict, is_dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-import uuid
 
 
 def _json_ready(value: Any) -> Any:

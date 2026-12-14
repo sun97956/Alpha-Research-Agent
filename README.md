@@ -23,7 +23,7 @@ The planned comparison is:
 - **C — Single agent:** one researcher with reviewer and result analyst.
 - **D — Multi-agent:** independent researchers with distinct contexts and controlled collaboration.
 
-The current runnable work is Group C's sequential single-agent MVP plus the deterministic evaluation layer. Groups B and D, ablations, and the final comparison runner remain future work. Evidence-based factor lifecycle management is implemented as a separate deterministic module.
+The current runnable work is Group C's sequential single-agent MVP plus the deterministic evaluation layer. The Group D scheduler primitive exists, but multi-agent execution and independent-context experiments are not yet runnable. Groups B, full D, ablations, and the final comparison runner remain future work. Evidence-based factor lifecycle management is implemented as a separate deterministic module.
 
 ## Frozen data chronology
 
@@ -108,7 +108,7 @@ See [LightGBM protocol](docs/lightgbm_protocol.md) for feature construction, tar
 ```text
 src/alpha_research/
   agents/       # OpenCode runtime and structured role adapters
-  core/         # schemas and bounded research orchestration
+  core/         # schemas, bounded research loop, and deterministic multi-agent scheduler
   factor/       # V1 formula engine, validation, seed catalog
   evaluation/   # Rank IC/HAC and LightGBM
   memory/       # private/shared lexical memory

@@ -139,7 +139,7 @@ def test_opencode_reviewer_maps_review_decision():
             '"required_changes":["Add a condition based on abnormal selling."]}'
         ]
     )
-    decision = OpenCodeReviewer(cli).review(make_candidate())
+    decision = OpenCodeReviewer(cli).review(make_hypothesis(), make_candidate())
     assert decision.status == "revise"
     assert decision.candidate_id == "C-001"
     assert decision.required_changes

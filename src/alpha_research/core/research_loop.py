@@ -33,6 +33,7 @@ class ResearchLoopLimits:
     max_hypotheses: int = 4
     max_candidates: int = 12
     max_evaluations: int = 12
+    max_revisions_per_candidate: int = 1
 
     def __post_init__(self) -> None:
         if self.max_hypotheses < 1:
@@ -41,6 +42,8 @@ class ResearchLoopLimits:
             raise ValueError("max_candidates must be positive")
         if self.max_evaluations < 0:
             raise ValueError("max_evaluations cannot be negative")
+        if self.max_revisions_per_candidate < 0:
+            raise ValueError("max_revisions_per_candidate cannot be negative")
 
 
 @dataclass(frozen=True)
@@ -303,13 +306,99 @@ class ResearchLoop:
                     continue
 
                 originating_hypothesis = hypothesis_by_id[candidate.hypothesis_id]
-                try:
-                    decision = reviewer.review(originating_hypothesis, candidate)
-                finally:
-                    record_runtime("reviewer", reviewer)
-                if decision.candidate_id != candidate.candidate_id:
-                    raise ValueError("review decision candidate_id does not match candidate")
-                journal.append("review_decision", decision)
+                revision_attempts = 0
+                while True:
+                    try:
+                        decision = reviewer.review(originating_hypothesis, candidate)
+                    finally:
+                        record_runtime("reviewer", reviewer)
+                    if decision.candidate_id != candidate.candidate_id:
+                        raise ValueError("review decision candidate_id does not match candidate")
+                    journal.append(
+                        "review_decision",
+                        {
+                            "decision": decision,
+                            "revision_attempt": revision_attempts,
+                        },
+                    )
+                    if decision.status != "revise":
+                        break
+                    revise_method = getattr(factor_builder, "revise", None)
+                    if (
+                        not callable(revise_method)
+                        or revision_attempts >= self.limits.max_revisions_per_candidate
+                    ):
+                        journal.append(
+                            "revision_stopped",
+                            {
+                                "candidate_id": candidate.candidate_id,
+                                "attempts": revision_attempts,
+                                "reason": (
+                                    "revision_method_unavailable"
+                                    if not callable(revise_method)
+                                    else "revision_budget_exhausted"
+                                ),
+                                "required_changes": list(decision.required_changes),
+                            },
+                        )
+                        break
+                    revised_candidate = revise_method(
+                        originating_hypothesis,
+                        candidate,
+                        decision,
+                        researcher_id,
+                    )
+                    record_runtime("factor_builder_revision", factor_builder)
+                    if revised_candidate.candidate_id != candidate.candidate_id:
+                        raise ValueError("revised candidate must preserve candidate_id")
+                    if revised_candidate.hypothesis_id != candidate.hypothesis_id:
+                        raise ValueError("revised candidate must preserve hypothesis_id")
+                    if revised_candidate.researcher_id != researcher_id:
+                        raise ValueError("revised candidate must preserve researcher_id")
+                    if revised_candidate.expected_direction != candidate.expected_direction:
+                        raise ValueError("revised candidate must preserve expected_direction")
+                    revised_validation = validate_formula(
+                        revised_candidate.formula,
+                        constraints=self.formula_constraints,
+                        allow_static_sector=False,
+                    )
+                    if not revised_validation.accepted:
+                        journal.append(
+                            "candidate_revision_rejected",
+                            {
+                                "candidate_id": candidate.candidate_id,
+                                "revision_attempt": revision_attempts + 1,
+                                "reasons": list(revised_validation.reasons),
+                            },
+                        )
+                        break
+                    revised_key = _formula_key(revised_candidate.formula)
+                    if revised_key in known_formula_keys or (
+                        revised_key in seen_formula_keys and revised_key != formula_key
+                    ):
+                        journal.append(
+                            "candidate_revision_rejected",
+                            {
+                                "candidate_id": candidate.candidate_id,
+                                "revision_attempt": revision_attempts + 1,
+                                "reason": "duplicate_formula",
+                            },
+                        )
+                        break
+                    journal.append(
+                        "candidate_revised",
+                        {
+                            "previous_candidate": candidate,
+                            "revised_candidate": revised_candidate,
+                            "revision_attempt": revision_attempts + 1,
+                            "required_changes": list(decision.required_changes),
+                        },
+                    )
+                    seen_formula_keys.discard(formula_key)
+                    candidate = revised_candidate
+                    formula_key = revised_key
+                    seen_formula_keys.add(formula_key)
+                    revision_attempts += 1
 
                 if decision.status == "revise":
                     revise_count += 1

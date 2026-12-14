@@ -11,7 +11,7 @@ A high in-sample IC by itself is not evidence of success.
 | Group | Method | Purpose |
 |---|---|---|
 | A | Frozen seed factor pool | Measures the value of the original factor library |
-| B | Traditional non-LLM search | Controls for search and formula mutation without LLM reasoning |
+| B | Traditional Agent evolutionary search (V1 Alpha-Mining-Harness) | Controls for the previous agent-based factor-evolution workflow |
 | C | Single-agent researcher | Tests whether one agent can improve the pool |
 | D | Multi-agent researchers | Tests the contribution of independent research contexts and collaboration |
 

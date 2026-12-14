@@ -4,7 +4,7 @@
 
 This is the V2 repository. It separates LLM research decisions from deterministic factor computation, statistical evaluation, experiment records, and downstream LightGBM assessment.
 
-**Current stage:** single-agent and sequential multi-agent execution MVPs are implemented; live data/model validation is the next gate.
+**Current stage:** the deterministic core, single-agent and sequential multi-agent research loops, real-data smoke workflow, lifecycle validation bridge, and a unified A/B/C/D downstream comparison entry point are implemented. A live OpenCode round and the complete four-group experiment still require local provider authentication and frozen A/B/C/D factor pools.
 
 The deterministic scheduler, isolated researcher memory, reviewer revision loop, factor lifecycle, diversity diagnostics, and shared LLM invocation budget are implemented and covered by CI tests. The OpenCode adapters are available. A live provider/model run against the V1 Parquet release has not yet been completed. Controlled A/B/C/D experiments and ablations remain future work.
 
@@ -19,11 +19,11 @@ The LLM proposes and explains research artifacts. Python owns formula validation
 The planned comparison is:
 
 - **A — Seed baseline:** the frozen V1 factor pool.
-- **B — Traditional search:** non-LLM or rule-based search with matched budgets.
+- **B — Traditional Agent search:** the evolutionary factor-search workflow in the V1 Alpha-Mining-Harness repository.
 - **C — Single agent:** one researcher with reviewer and result analyst.
 - **D — Multi-agent:** independent researchers with distinct contexts and controlled collaboration.
 
-Groups C and D have bounded execution entry points. Group D currently runs researchers sequentially with distinct briefs, private memory, a frozen shared-memory snapshot, formula-duplication diagnostics, and budget reporting. Live provider/data execution remains unverified. Group B, controlled A/B/C/D orchestration, ablations, and final statistical comparison remain future work. Evidence-based factor lifecycle management is implemented as a separate deterministic module.
+Groups C and D have bounded execution entry points. Group D currently runs researchers sequentially with distinct briefs, private memory, a frozen shared-memory snapshot, formula-duplication diagnostics, and budget reporting. The lifecycle validation script evaluates accepted candidates over 2017–2019 and exports ACTIVE-only pools. The A/B/C/D runner evaluates full pools and validation-selected equal-count pools with one shared LightGBM protocol. It consumes a pre-frozen B pool from the V1 workflow; it does not execute the legacy search itself. A live OpenCode round and complete four-group execution still require local provider authentication and frozen factor pools.
 
 ## Frozen data chronology
 
@@ -38,7 +38,7 @@ Groups C and D have bounded execution entry points. Group D currently runs resea
 
 All split boundaries use a 21-trading-day purge for the 20-day forward-return label. The 2020–2026 results were inspected during earlier project work, so this is exploratory OOS, not a pristine blind test.
 
-See [experiment protocol](docs/experiment_protocol.md) and [LightGBM protocol](docs/lightgbm_protocol.md).
+See [experiment protocol](docs/experiment_protocol.md), [LightGBM protocol](docs/lightgbm_protocol.md), and the [A/B/C/D local execution manual](docs/abcd_experiment.md).
 
 ## Data
 
@@ -155,6 +155,16 @@ full-data integration have not yet been verified.
 
 See [single-agent loop](docs/single_agent_loop.md), [multi-agent scheduler](docs/multi_agent_scheduler.md), and [OpenCode runtime](docs/opencode_runtime.md).
 
+## Run the complete A/B/C/D comparison
+
+Follow [docs/abcd_experiment.md](docs/abcd_experiment.md) to freeze the A and B baseline pools, run C/D research, validate C/D candidates over 2017–2019, and execute one unified comparison:
+
+~~~bash
+python scripts/run_abcd_experiment.py --data-dir ../Alpha-Mining-Harness/data --pool-a experiment_inputs/A_seed_pool.json --pool-b ../Alpha-Mining-Harness/research/evolution/population_window3.json --pool-c experiment_inputs/C_frozen.json --pool-d experiment_inputs/D_frozen.json --experiment-id abcd-v1-001 --output-root results/abcd --evaluation-mode both
+~~~
+
+The script writes a manifest, validation metrics, matched factor IDs, LightGBM metrics and predictions for each group, and a comparison summary. It requires all four input pools to exist and contain active factors; it does not manufacture a result for a group that has no validated factors.
+
 ## Run the frozen-pool LightGBM evaluation
 
 The script accepts a V1-style JSON pool containing a `因子` or `factors` array:
@@ -190,6 +200,6 @@ tests/          # deterministic unit and synthetic integration tests
 
 ## Verification and limitations
 
-GitHub Actions runs unit tests and Ruff on Python 3.11 and 3.13. The LightGBM pipeline is covered by a small synthetic panel test. Full-data Parquet integration, a live OpenCode provider/model smoke test, model cost accounting, wiring real OOS evaluation blocks into lifecycle updates, factor-count-matched model comparisons, and all multi-agent/ablation experiments remain outstanding.
+GitHub Actions runs the unit suite and Ruff on supported Python versions. The real-data smoke workflow downloads the V1 Parquet release, validates schemas and the seed catalog, and evaluates a deterministic factor on historical research data. This does not test live OpenCode role calls or complete A/B/C/D results. Live model-backed research rounds and the full downstream experiments must still be run locally after OpenCode authentication and pool freezing. Model token/dollar cost accounting, formal ablations, transaction-cost simulation, and chunked large-panel inference remain limitations.
 
 The previous V1 exploratory LightGBM result is only a reference point, not evidence that the new agent method improves factor discovery.

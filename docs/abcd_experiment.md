@@ -1,0 +1,166 @@
+# A/B/C/D 实验执行手册
+
+本手册说明如何在本地运行四组因子池的统一评估。四组池必须先完成生成、验证和冻结；本项目不会伪造旧系统结果，也不会把候选池自动视为有效因子池。
+
+## 1. 四组定义
+
+| 组别 | 含义 | 输入因子池 |
+|---|---|---|
+| A | 初始种子因子基线 | V1 初始种子池快照 |
+| B | 传统 Agent 因子进化搜索 | Alpha-Mining-Harness 完成既定滚动验证后的最终因子池 |
+| C | 单 Agent 研究 | 单 Agent 候选经 2017–2019 生命周期验证后导出的 ACTIVE 因子池 |
+| D | 多 Agent 研究 | 多 Agent 候选经 2017–2019 生命周期验证后导出的 ACTIVE 因子池 |
+
+注意：B 是旧版 Alpha-Mining-Harness 的 Agent 进化搜索方法，不是完全不使用 LLM 的随机或规则搜索。B 需要按旧仓库原有流程单独运行；新仓库的统一实验脚本负责对四组已冻结因子池进行同口径下游比较。
+
+## 2. 数据与时间边界
+
+- Agent 因子研究：信号日期截至 2016-11-30，研究上下文最多看到 2016-12-31。
+- 因子验证：2017–2019，按 2017、2018、2019 三个非重叠区间记录证据。2019 最晚信号日期为 2019-11-29，以保留 20 日标签成熟所需的后续价格。
+- LightGBM 调参：2000–2012 训练、2013–2016 验证，使用 21 个交易日 purge。
+- LightGBM 最终训练：2000–2019 中标签已成熟的样本。
+- 最终测试：2020-01-02 至 2026-08-31。该区间此前已被项目探索性查看，不是完全未见的盲测。
+
+不能使用 2020–2026 的预测表现挑选公式、确定因子数、调模型参数或改变实验协议。2020–2026 只能作为当前冻结方案下的探索性 OOS 报告。
+
+## 3. 本地环境
+
+建议使用 Python 3.11 或 3.13。两个仓库并排放置：
+
+~~~text
+workspace/
+  Alpha-Research-Agent/
+  Alpha-Mining-Harness/
+    population.json
+    data/
+      panel.parquet
+      securities.parquet
+      membership_intervals.parquet
+      spy_benchmark.parquet
+~~~
+
+Windows PowerShell 从 Alpha-Research-Agent 目录执行：
+
+~~~powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+pytest -q
+ruff check .
+~~~
+
+先从 Alpha-Mining-Harness 的 GitHub Release（tag: data）下载 data.zip，并解压到 Alpha-Mining-Harness/data。不要把 Parquet、模型预测、Memory 或实验产物提交到 Git。
+
+## 4. 准备 A 和 B
+
+**A：初始种子池。** 在旧版传统搜索开始修改 population.json 之前，先复制一份不可变快照：
+
+~~~powershell
+New-Item -ItemType Directory -Force experiment_inputs
+Copy-Item ..\Alpha-Mining-Harness\population.json .\experiment_inputs\A_seed_pool.json
+~~~
+
+**B：传统搜索池。** 按旧仓库 Alpha-Mining-Harness/README.md 的三段滚动样本外流程运行传统 Agent 因子进化搜索。完成第三个验证窗口后，使用旧仓库保存的最终窗口快照（README 中示例路径为 research/evolution/population_window3.json）作为 B。把旧仓库 commit、实际模型 ID、每轮候选数、评估数及账本一起归档。不要覆盖 A 的初始快照。
+
+## 5. 运行 C：单 Agent
+
+先检查 OpenCode 已安装、已认证，且模型 ID 可用：
+
+~~~powershell
+opencode --version
+opencode auth list
+opencode models
+~~~
+
+然后运行小预算单 Agent 研究轮次：
+
+~~~powershell
+python scripts/run_single_agent_round.py --data-dir ..\Alpha-Mining-Harness\data --seed-pool .\experiment_inputs\A_seed_pool.json --question "Which market mechanisms explain short-horizon cross-sectional returns?" --scope "reversal and temporary price pressure" --scope "liquidity shocks and trading frictions" --model provider/model --round-id C-research-001 --artifact-root experiments/C --memory-root memory/C --lifecycle-root lifecycles/C --load-end 2016-12-31 --data-as-of 2016-12-31 --start-date 2000-01-03 --end-date 2016-11-30 --max-hypotheses 2 --max-candidates 4 --max-evaluations 4 --llm-call-budget 20
+~~~
+
+将 provider/model 替换为 opencode models 输出中真实可用的模型 ID。默认候选公式、静态检查、Reviewer 和数值评价均会记入本轮 JSONL ledger。
+
+导出本轮接受且已完成数值评估的候选：
+
+~~~powershell
+python scripts/export_round_candidates.py --ledger experiments/C/C-research-001/ledger.jsonl --output experiment_inputs/C_candidates.json
+~~~
+
+候选报告中的状态是“待人工冻结”，并不表示因子已通过 OOS 验证。
+
+## 6. 运行 D：多 Agent
+
+~~~powershell
+python scripts/run_multi_agent_round.py --data-dir ..\Alpha-Mining-Harness\data --seed-pool .\experiment_inputs\A_seed_pool.json --profiles configs/multi_agent.smoke.yaml --question "Which market mechanisms explain short-horizon cross-sectional returns?" --model provider/model --round-id D-research-001 --artifact-root experiments/D --memory-root memory/D --lifecycle-root lifecycles/D --candidate-budget 4 --evaluation-budget 4 --max-hypotheses-per-researcher 1 --candidates-per-hypothesis 2 --llm-call-budget 20 --load-end 2016-12-31 --data-as-of 2016-12-31 --start-date 2000-01-03 --end-date 2016-11-30
+~~~
+
+当前 manager 按研究员顺序执行，不是并行执行。命令输出中的 researcher_results 包含每位研究员的 ledger_path。对每条 ledger 分别运行 export_round_candidates.py，输出为不同 JSON 文件，再合并：
+
+~~~powershell
+python scripts/export_round_candidates.py --ledger "第一位研究员的 ledger_path" --output experiment_inputs/D_researcher_1.json
+python scripts/export_round_candidates.py --ledger "第二位研究员的 ledger_path" --output experiment_inputs/D_researcher_2.json
+python scripts/merge_candidate_pools.py --input experiment_inputs/D_researcher_1.json --input experiment_inputs/D_researcher_2.json --output experiment_inputs/D_candidates.json
+~~~
+
+如果配置了三位或更多研究员，对每条账本导出一次，并为合并命令增加对应的 --input 参数。合并程序会保留跨研究员的精确重复公式，供后续冗余分析。
+
+## 7. C/D：2017–2019 生命周期验证并冻结因子池
+
+候选池不可以直接传给 LightGBM。先用确定性 Python 评价器在 2017、2018、2019 三段中重新计算因子指标，并按生命周期政策更新状态。
+
+C 组：
+
+~~~powershell
+python scripts/validate_factor_lifecycle.py --data-dir ..\Alpha-Mining-Harness\data --candidate-pool experiment_inputs/C_candidates.json --records-dir lifecycles/C --output-records-dir lifecycles/validated/C --output-pool experiment_inputs/C_frozen.json --output-report results/C_validation.json
+~~~
+
+D 组：
+
+~~~powershell
+python scripts/validate_factor_lifecycle.py --data-dir ..\Alpha-Mining-Harness\data --candidate-pool experiment_inputs/D_candidates.json --records-dir lifecycles/D --output-records-dir lifecycles/validated/D --output-pool experiment_inputs/D_frozen.json --output-report results/D_validation.json
+~~~
+
+只有 ACTIVE 因子会进入冻结池。零个 ACTIVE 因子是可能的实验结果，不应通过降低阈值来“修复”。此时该组没有可用于最终模型评估的有效因子池，必须如实记录。
+
+年度证据按出生日期之后的时间顺序追加。相同 period 和相同指标可安全重跑；同一 period 的指标发生变化会报错，避免静默改写证据。验证输出记录保存在独立目录，避免与原始 PROVISIONAL 生命周期记录混在一起。
+
+## 8. 运行统一 A/B/C/D 对照
+
+四份输入必须是冻结因子池：
+
+- A：experiment_inputs/A_seed_pool.json
+- B：旧版传统搜索完成滚动验证后的最终因子池
+- C：experiment_inputs/C_frozen.json
+- D：experiment_inputs/D_frozen.json
+
+~~~powershell
+python scripts/run_abcd_experiment.py --data-dir ..\Alpha-Mining-Harness\data --pool-a experiment_inputs/A_seed_pool.json --pool-b ..\Alpha-Mining-Harness\research\evolution\population_window3.json --pool-c experiment_inputs/C_frozen.json --pool-d experiment_inputs/D_frozen.json --experiment-id abcd-v1-001 --output-root results/abcd --evaluation-mode both --n-jobs -1
+~~~
+
+程序会执行：
+
+1. 对四份因子池和四个 Parquet 数据文件记录 SHA256；
+2. 在 2017–2019 计算各因子的方向调整后 Mean Rank IC、HAC t、覆盖率等指标；
+3. 仅按验证期指标选取四组相同数量的因子。默认匹配数量为四组中通过有效交易日数和覆盖率门槛的最小数量；
+4. 使用相同标签、时间切分、purge、随机种子和 LightGBM 参数，分别评估全量因子池和等量因子池；
+5. 输出模型指标、逐股票逐日期预测、匹配因子 ID、输入哈希、配置和代码 commit。
+
+输出位于 results/abcd/abcd-v1-001/，主要包括：
+
+- experiment_manifest.json：运行状态、输入哈希、配置、代码 commit 和已完成步骤；
+- validation_metrics_A.json 至 validation_metrics_D.json：逐因子验证指标；
+- matched_factor_selection.json：等量因子选择结果；
+- A_full_metrics.json 等：每组全量池模型指标；
+- A_full_predictions.parquet 等：逐股票、逐日期预测；
+- comparison_summary.csv/json：四组最终汇总表。
+
+如运行中失败，manifest 会保留 failed 状态、错误类型和已完成任务；已完成的模型结果不会被故意删除。重新运行请使用新的 experiment-id，不要覆盖失败实验的证据。
+
+## 9. 结果解释边界
+
+- 全量池结果比较各方法最终形成的池，但因子数量可能不同。
+- 等量因子结果控制特征数量差异；因子只按 2017–2019 验证指标选择，不接触最终测试期。
+- 模型 Rank IC 不等于可交易收益；当前主协议没有完整纳入交易成本、容量、市场冲击和组合约束。
+- 2020–2026 是已经被探索性查看的 OOS，不得写成完全未见的盲测。
+- A/B/C/D 统一了最终下游模型，不代表旧版系统和新系统在模型调用成本、研究预算、候选生成次数上天然相等。报告必须同时列出实际候选数、评价次数、模型调用次数和实验偏离。

@@ -43,7 +43,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--round-id", default=None)
     parser.add_argument("--model", default=None, help="Optional OpenCode model ID: provider/model")
     parser.add_argument("--opencode-bin", default="opencode")
-    parser.add_argument("--project-dir", default=".", help="Project root containing .opencode/agents")
+    parser.add_argument(
+        "--project-dir", default=".", help="Project root containing .opencode/agents"
+    )
     parser.add_argument("--load-end", default="2016-12-31")
     parser.add_argument("--data-as-of", default=None)
     parser.add_argument("--start-date", default="2000-01-03")

@@ -27,7 +27,6 @@ from alpha_research.evaluation.lightgbm import (
 )
 from alpha_research.factor.catalog import SeedFactor, load_seed_catalog
 
-
 REQUIRED_DATA_FILES = (
     "panel.parquet",
     "securities.parquet",

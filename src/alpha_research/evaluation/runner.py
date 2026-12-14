@@ -80,8 +80,16 @@ def main() -> int:
         description="Evaluate one factor formula with the deterministic engine."
     )
     parser.add_argument("--formula", required=True, help="Factor expression")
-    parser.add_argument("--data-dir", required=True, help="Directory containing panel Parquet files")
-    parser.add_argument("--load-end", required=True, help="Inclusive data loading cutoff, YYYY-MM-DD")
+    parser.add_argument(
+        "--data-dir",
+        required=True,
+        help="Directory containing panel Parquet files",
+    )
+    parser.add_argument(
+        "--load-end",
+        required=True,
+        help="Inclusive data loading cutoff, YYYY-MM-DD",
+    )
     parser.add_argument("--start-date", required=True, help="First signal date to evaluate")
     parser.add_argument("--end-date", required=True, help="Last signal date to evaluate")
     parser.add_argument("--horizon", type=int, default=20)

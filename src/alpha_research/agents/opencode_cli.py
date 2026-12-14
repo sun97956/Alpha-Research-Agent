@@ -123,6 +123,7 @@ class OpenCodeCLI:
         self.max_output_bytes = max_output_bytes
         self.archived = archived
         self._runner = runner or subprocess.run
+        self.last_result: OpenCodeRunResult | None = None
 
     def build_command(
         self,
@@ -151,6 +152,7 @@ class OpenCodeCLI:
         env: Mapping[str, str] | None = None,
     ) -> OpenCodeRunResult:
         command = self.build_command(prompt=prompt, agent=agent, model=model)
+        self.last_result = None
         child_env = os.environ.copy()
         if env:
             child_env.update({str(key): str(value) for key, value in env.items()})
@@ -239,13 +241,14 @@ class OpenCodeCLI:
                     )
                 )
 
-        return OpenCodeRunResult(
+        self.last_result = OpenCodeRunResult(
             text=response_text,
             session_id=session_id,
             events=events,
             tool_calls=tuple(calls),
             return_code=int(completed.returncode),
         )
+        return self.last_result
 
 
 def parse_json_response(text: str) -> Any:

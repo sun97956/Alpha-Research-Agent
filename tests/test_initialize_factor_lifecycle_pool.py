@@ -111,7 +111,7 @@ def test_initializer_rejects_empty_active_pool(tmp_path, monkeypatch):
         ],
     )
 
-    with pytest.raises(ValueError, match="no active factors"):
+    with pytest.raises(ValueError, match="contains no factors"):
         initialize_factor_lifecycle_pool.main()
 
 

@@ -13,7 +13,7 @@ def test_valid_formula_passes():
 def test_unknown_operator_is_rejected():
     result = validate_formula("mystery(close)")
     assert not result.accepted
-    assert any("不允许" in reason for reason in result.reasons)
+    assert any("mystery" in reason for reason in result.reasons)
 
 
 def test_operator_count_limit_is_enforced():

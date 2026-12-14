@@ -46,17 +46,21 @@ This first version is a transparent lexical baseline. It is not embedding-based 
 - FactorBuilder.construct(hypothesis, researcher_id) -> FactorCandidate[]
 - Reviewer.review(candidate) -> ReviewDecision
 - DeterministicEvaluator.evaluate(candidate) -> MetricValue[]
-- ResultAnalyst.analyze(hypothesis, candidate, review, metrics) -> ResearchMemoryEntry | None
+- ResultAnalyst.analyze(hypothesis, candidate, review, metrics, round_id) -> ResearchMemoryEntry | None
 
 A single implementation may satisfy both Researcher and FactorBuilder while the first version is developed. The separate protocols allow the roles to be split later without changing the orchestrator.
 
-## Run without an LLM
+## Run with or without an LLM
 
-The loop has no provider dependency. Unit tests use small stub implementations for all roles. This makes the orchestration and ledger independently testable.
+The loop has no hard dependency on an LLM provider. Unit tests use small stub implementations for every role, which keeps orchestration and ledger behavior independently testable.
+
+For model-backed execution, OpenCodeCLI invokes the OpenCode CLI in JSONL mode. OpenCodeResearcher, OpenCodeFactorBuilder, OpenCodeReviewer, and OpenCodeResultAnalyst map strict JSON responses into the V2 dataclasses. The project profiles under .opencode/agents deny all tool permissions; the model receives only the task, memory entries, hypothesis, candidate, and metrics explicitly supplied by Python.
+
+See [OpenCode runtime adapter](opencode_runtime.md) for setup, supported event fields, quick start, and known limitations. A real provider/model smoke test has not yet been run in CI.
 
 ## Not implemented yet
 
-- no OpenCode or other LLM runtime adapter is included;
+- the OpenCode adapter has not yet been smoke-tested with a real provider/model in this repository;
 - no concurrent or independent multi-agent scheduling is included;
 - no embedding-based semantic retrieval or automatic memory summarization;
 - no automatic revision loop when the reviewer returns revise;

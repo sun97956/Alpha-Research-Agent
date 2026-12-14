@@ -219,7 +219,11 @@ def parse_args() -> argparse.Namespace:
         )
     )
     parser.add_argument("--data-dir", required=True)
-    parser.add_argument("--pool-a", required=True, help="ACTIVE factor pool frozen after common 2017-2019 validation")
+    parser.add_argument(
+        "--pool-a",
+        required=True,
+        help="ACTIVE factor pool frozen after common 2017-2019 validation",
+    )
     parser.add_argument(
         "--pool-b",
         required=True,

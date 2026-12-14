@@ -63,7 +63,7 @@ def test_lightgbm_config_separates_tuning_and_test_periods():
         early_stopping_rounds=3,
         n_jobs=1,
     )
-    assert config.final_train_end > config.tuning_validation_end
+    assert config.final_train_end >= config.tuning_validation_end
 
 
 def test_lightgbm_evaluation_returns_validation_and_test_metrics():

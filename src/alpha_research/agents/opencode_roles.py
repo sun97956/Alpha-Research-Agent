@@ -5,12 +5,14 @@ factor metrics are never requested from or accepted from the language model.
 """
 from __future__ import annotations
 
+import inspect
 import json
 from collections.abc import Sequence
 from dataclasses import asdict
 from typing import Any
 
 from alpha_research.agents.opencode_cli import OpenCodeCLI, parse_json_response
+from alpha_research.factor import formula_engine
 from alpha_research.factor.catalog import SeedFactor, seed_catalog_to_prompt
 from alpha_research.core.schemas import (
     FactorCandidate,
@@ -102,7 +104,9 @@ class OpenCodeResearcher:
             (
                 "You are a quantitative equity factor researcher. Propose distinct, "
                 "economically grounded and falsifiable hypotheses for the assigned "
-                "research question. Use only facts supplied in the input. Do not claim "
+                "research question. Use the seed-factor catalog to understand the "
+                "current pool, identify gaps and propose non-duplicative research "
+                "directions. Use only facts supplied in the input. Do not claim "
                 "that any hypothesis has empirical support unless the input contains "
                 "that evidence. expected_direction must be +1 or -1 relative to the "
                 "provided target. Use the exact target_definition supplied in the task; "
@@ -166,10 +170,12 @@ class OpenCodeFactorBuilder:
             "seed_factor_catalog": seed_catalog_to_prompt(self.seed_factors),
             "candidate_budget": self.max_candidates_per_hypothesis,
             "formula_language": {
-                "fields": [
-                    "open", "high", "low", "close", "volume", "mktcap",
-                    "mktret", "ivol20", "resid_ret",
-                ],
+                "fields": list(formula_engine.FIELDS),
+                "allowed_operator_signatures": {
+                    name: str(inspect.signature(function))
+                    for name, function in sorted(formula_engine.OPS.items())
+                    if name not in {"rank_sector", "sector_mean"}
+                },
                 "operator_limit": 15,
                 "rolling_window_limit": 252,
                 "static_sector_operators_enabled": False,
@@ -189,8 +195,10 @@ class OpenCodeFactorBuilder:
             payload,
             (
                 "You are a factor-construction specialist. Convert the supplied "
-                "economic hypothesis into candidate formulas. Each formula must "
-                "express the mechanism rather than optimize an unseen metric. Return "
+                "economic hypothesis and seed-factor catalog into candidate formulas. "
+                "You may refine or combine known factors, but do not copy a seed formula "
+                "unchanged. Cite seed factor IDs in parent_factor_ids when used. Each "
+                "formula must express the mechanism rather than optimize an unseen metric. Return "
                 "no more than the candidate budget. Output a JSON array of candidates."
             ),
         )

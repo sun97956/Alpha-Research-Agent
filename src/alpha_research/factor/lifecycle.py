@@ -26,7 +26,11 @@ def _period(value: str) -> date:
 
 @dataclass(frozen=True)
 class OOSObservation:
-    """One non-overlapping, post-birth out-of-sample evaluation block."""
+    """One non-overlapping post-birth OOS block.
+
+    mean_rank_ic and positive_day_ratio are direction-adjusted to the factor's
+    predeclared expected direction.
+    """
 
     period_id: str
     period_start: str
@@ -70,6 +74,7 @@ class FactorLifecycleRecord:
     born_at: str
     birth_period_end: str
     status: LifecycleStatus = "PROVISIONAL"
+    expected_direction: int = 1
     observations: tuple[OOSObservation, ...] = ()
     transition_history: tuple[dict, ...] = ()
     updated_at: str = field(
@@ -89,6 +94,11 @@ class FactorLifecycleRecord:
         _period(self.birth_period_end)
         if self.status not in ("PROVISIONAL", "ACTIVE", "WATCH", "QUARANTINE", "RETIRED"):
             raise ValueError(f"unsupported lifecycle status: {self.status}")
+        if (
+            isinstance(self.expected_direction, bool)
+            or self.expected_direction not in (-1, 1)
+        ):
+            raise ValueError("expected_direction must be -1 or +1")
 
 
 @dataclass(frozen=True)
@@ -149,6 +159,7 @@ def _transition(
         born_at=record.born_at,
         birth_period_end=record.birth_period_end,
         status=status,
+        expected_direction=record.expected_direction,
         observations=record.observations,
         transition_history=record.transition_history + (event,),
     )
@@ -178,6 +189,7 @@ def apply_oos_observation(
         born_at=record.born_at,
         birth_period_end=record.birth_period_end,
         status=record.status,
+        expected_direction=record.expected_direction,
         observations=record.observations + (observation,),
         transition_history=record.transition_history,
     )
@@ -271,6 +283,7 @@ def export_frozen_pool(records: list[FactorLifecycleRecord], output_path: str | 
                 "状态": "ACTIVE",
                 "出生时间": record.born_at,
                 "出生样本期截止": record.birth_period_end,
+                "预期符号": record.expected_direction,
                 "OOS证据": [asdict(item) for item in record.observations],
                 "状态变更历史": list(record.transition_history),
             }

@@ -196,3 +196,114 @@ def test_research_loop_persists_analyst_memory(tmp_path):
     memories = memory_store.retrieve("researcher-a", "abnormal selling")
     assert [entry.memory_id for entry in memories] == ["MEM-001"]
     assert memory_store.retrieve("researcher-b", "abnormal selling") == []
+
+
+
+def test_static_invalid_formula_is_rejected_before_reviewer(tmp_path):
+    class InvalidFormulaBuilder:
+        def construct(self, hypothesis, researcher_id):
+            return [
+                FactorCandidate(
+                    candidate_id="C-INVALID",
+                    hypothesis_id=hypothesis.hypothesis_id,
+                    researcher_id=researcher_id,
+                    formula="mystery(close)",
+                )
+            ]
+
+    class CountingReviewer:
+        def __init__(self):
+            self.calls = 0
+
+        def review(self, hypothesis, candidate):
+            self.calls += 1
+            return AcceptReviewer().review(hypothesis, candidate)
+
+    reviewer = CountingReviewer()
+    evaluator = CountingEvaluator()
+    loop = ResearchLoop(artifact_root=tmp_path)
+    result = loop.run_round(
+        task=make_task(),
+        researcher_id="researcher-a",
+        researcher=StubResearcher(),
+        factor_builder=InvalidFormulaBuilder(),
+        reviewer=reviewer,
+        evaluator=evaluator,
+        round_id="round-invalid",
+    )
+    assert result.invalid_count == 1
+    assert result.evaluation_attempt_count == 0
+    assert reviewer.calls == 0
+    assert evaluator.calls == 0
+
+
+def test_seed_pool_duplicate_is_rejected_before_reviewer(tmp_path):
+    class CountingReviewer:
+        def __init__(self):
+            self.calls = 0
+
+        def review(self, hypothesis, candidate):
+            self.calls += 1
+            return AcceptReviewer().review(hypothesis, candidate)
+
+    reviewer = CountingReviewer()
+    evaluator = CountingEvaluator()
+    loop = ResearchLoop(artifact_root=tmp_path)
+    result = loop.run_round(
+        task=make_task(),
+        researcher_id="researcher-a",
+        researcher=StubResearcher(),
+        factor_builder=StubFactorBuilder(),
+        reviewer=reviewer,
+        evaluator=evaluator,
+        existing_formulas=("rank(close / delay(close, 5) - 1)",),
+        round_id="round-duplicate",
+    )
+    assert result.invalid_count == 1
+    assert reviewer.calls == 0
+    assert evaluator.calls == 0
+
+
+def test_failed_evaluation_consumes_evaluation_attempt_budget(tmp_path):
+    class FailingEvaluator:
+        def __init__(self):
+            self.calls = 0
+
+        def evaluate(self, candidate):
+            self.calls += 1
+            raise RuntimeError("simulated evaluator failure")
+
+    class TwoCandidateBuilder:
+        def construct(self, hypothesis, researcher_id):
+            return [
+                FactorCandidate(
+                    candidate_id=f"C-FAIL-{i}",
+                    hypothesis_id=hypothesis.hypothesis_id,
+                    researcher_id=researcher_id,
+                    formula=f"rank(close / delay(close, {i}) - 1)",
+                )
+                for i in (5, 6)
+            ]
+
+    evaluator = FailingEvaluator()
+    loop = ResearchLoop(
+        artifact_root=tmp_path,
+        limits=ResearchLoopLimits(
+            max_hypotheses=1,
+            max_candidates=2,
+            max_evaluations=1,
+        ),
+    )
+    result = loop.run_round(
+        task=make_task(),
+        researcher_id="researcher-a",
+        researcher=StubResearcher(),
+        factor_builder=TwoCandidateBuilder(),
+        reviewer=AcceptReviewer(),
+        evaluator=evaluator,
+        round_id="round-evaluation-budget",
+    )
+    assert evaluator.calls == 1
+    assert result.evaluation_attempt_count == 1
+    assert result.evaluated_count == 0
+    assert result.evaluation_failure_count == 1

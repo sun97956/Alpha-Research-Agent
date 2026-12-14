@@ -6,7 +6,7 @@ This is the V2 repository. It separates LLM research decisions from deterministi
 
 **Current stage:** the deterministic core, single-agent and sequential multi-agent research loops, real-data smoke workflow, lifecycle validation bridge, and a unified A/B/C/D downstream comparison entry point are implemented. A live OpenCode round and the complete four-group experiment still require local provider authentication and frozen A/B/C/D factor pools.
 
-The deterministic scheduler, isolated researcher memory, reviewer revision loop, factor lifecycle, diversity diagnostics, and shared LLM invocation budget are implemented and covered by CI tests. The OpenCode adapters are available. A live provider/model run against the V1 Parquet release has not yet been completed. Controlled A/B/C/D experiments and ablations remain future work.
+The deterministic scheduler, isolated researcher memory, reviewer revision loop, factor lifecycle, diversity diagnostics, and shared LLM invocation budget are implemented and covered by CI tests. The OpenCode adapters are available, but a live provider/model research round has not yet been completed. The A/B/C/D downstream comparison runner and local execution workflow are implemented; the full four-group experiment still requires local OpenCode runs and frozen factor pools. Formal ablation sweeps remain future work.
 
 ## Research loop
 
@@ -200,6 +200,6 @@ tests/          # deterministic unit and synthetic integration tests
 
 ## Verification and limitations
 
-GitHub Actions runs the unit suite and Ruff on supported Python versions. The real-data smoke workflow downloads the V1 Parquet release, validates schemas and the seed catalog, and evaluates a deterministic factor on historical research data. This does not test live OpenCode role calls or complete A/B/C/D results. Live model-backed research rounds and the full downstream experiments must still be run locally after OpenCode authentication and pool freezing. Model token/dollar cost accounting, formal ablations, transaction-cost simulation, and chunked large-panel inference remain limitations.
+GitHub Actions runs the unit suite and Ruff on supported Python versions. The real-data smoke workflow downloads the V1 Parquet release, validates schemas and the seed catalog, evaluates a deterministic factor, runs a small real-data LightGBM model, and exercises 2017–2019 lifecycle validation. This does not test live OpenCode role calls or complete A/B/C/D results. Live model-backed research rounds and the full downstream experiments must still be run locally after OpenCode authentication and pool freezing. Model token/dollar cost accounting, formal ablations, transaction-cost simulation, and chunked large-panel inference remain limitations.
 
 The previous V1 exploratory LightGBM result is only a reference point, not evidence that the new agent method improves factor discovery.

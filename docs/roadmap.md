@@ -51,12 +51,14 @@
 
 ## Milestone 3 — Multi-agent independence
 
-- [ ] Implement role-specific research contexts.
-- [ ] Isolate private memory during independent proposal generation.
-- [ ] Add shared memory only at a defined stage.
-- [x] Add deterministic manager scheduling with non-overlapping scope assignment and balanced candidate/evaluation budgets.\n- [ ] Execute scheduled researchers through independent ResearchLoop runs.
-- [ ] Record exact context visibility and agent lineage.
+- [x] Implement role-specific research scopes and briefs through researcher profiles.
+- [x] Isolate private memory during independent proposal generation.
+- [x] Freeze one shared-memory snapshot before proposal generation and defer new memory writes until all researchers finish.
+- [x] Add deterministic manager scheduling with non-overlapping scope assignment and balanced candidate/evaluation budgets.
+- [x] Execute scheduled researchers through independent ResearchLoop runs (sequential orchestration; stub-tested).
+- [x] Record each researcher's loaded memory context and lineage in its append-only ledger.
 - [ ] Compare independent submissions before and after collaboration.
+- [ ] Run live multi-model fixed-budget experiments and account for model-call costs.
 
 **Exit criterion:** independent agents demonstrably receive distinct information and produce separately traceable submissions.
 

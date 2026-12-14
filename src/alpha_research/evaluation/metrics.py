@@ -23,6 +23,8 @@ class EvaluationSummary:
     hac_tstat: float | None
     hac_lags: int
     positive_ic_day_rate: float | None
+    directional_mean_rank_ic: float | None
+    directional_positive_ic_day_rate: float | None
     mean_cross_section_size: float | None
     coverage: float | None
     expected_direction: int
@@ -162,6 +164,11 @@ def evaluate_factor(
         else None
     )
     positive_rate = float((ic > 0).mean()) if count else None
+    directional_ic = ic * expected_direction
+    directional_mean = float(directional_ic.mean()) if count else None
+    directional_positive_rate = (
+        float((directional_ic > 0).mean()) if count else None
+    )
 
     valid_counts = (x.notna() & y.notna()).sum(axis=1)
     valid_counts = valid_counts.loc[ic.index]
@@ -184,6 +191,8 @@ def evaluate_factor(
         hac_tstat=newey_west_mean_tstat(ic, max_lags=hac_lags),
         hac_lags=hac_lags,
         positive_ic_day_rate=positive_rate,
+        directional_mean_rank_ic=directional_mean,
+        directional_positive_ic_day_rate=directional_positive_rate,
         mean_cross_section_size=mean_n,
         coverage=coverage,
         expected_direction=expected_direction,

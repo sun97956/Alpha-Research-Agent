@@ -38,7 +38,7 @@
 - [x] Add OpenCode-backed researcher, factor-builder, reviewer, and result-analyst adapters.
 - [x] Add least-privilege OpenCode agent profiles with all tools denied.
 - [ ] Run a live OpenCode provider/model smoke test and verify the local authentication/configuration path.
-- [ ] Add automatic revise-and-resubmit flow.
+- [x] Add bounded reviewer-guided revise-and-resubmit flow with formula revalidation, identity/direction invariants, duplicate checks, and append-only revision events.
 - [x] Add reusable private/shared memory storage and BM25 lexical retrieval.
 - [x] Integrate memory retrieval and evidence-linked writes into the research loop.
 - [x] Add an OpenCode ResultAnalyst adapter and tests for evidence-linked memory output.

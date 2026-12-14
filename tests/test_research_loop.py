@@ -5,6 +5,7 @@ from alpha_research.core.schemas import (
     FactorCandidate,
     HypothesisCard,
     MetricValue,
+    ResearchMemoryEntry,
     ResearchTask,
     ReviewDecision,
 )
@@ -159,3 +160,39 @@ def test_candidate_generation_budget_is_enforced(tmp_path):
     )
     assert result.candidate_count == 1
     assert result.evaluated_count == 1
+
+
+
+def test_research_loop_persists_analyst_memory(tmp_path):
+    from alpha_research.memory.store import MemoryStore
+
+    class MemoryAnalyst:
+        def analyze(self, hypothesis, candidate, review, metrics):
+            return ResearchMemoryEntry(
+                memory_id="MEM-001",
+                owner_id=candidate.researcher_id,
+                visibility="private",
+                entry_type="lesson",
+                content="Short-term reversal should be conditioned on abnormal selling.",
+                source_experiment_ids=("round-memory",),
+            )
+
+    evaluator = CountingEvaluator()
+    memory_store = MemoryStore(tmp_path / "memory")
+    loop = ResearchLoop(artifact_root=tmp_path / "experiments")
+    result = loop.run_round(
+        task=make_task(),
+        researcher_id="researcher-a",
+        researcher=StubResearcher(),
+        factor_builder=StubFactorBuilder(),
+        reviewer=AcceptReviewer(),
+        evaluator=evaluator,
+        analyst=MemoryAnalyst(),
+        memory_store=memory_store,
+        round_id="round-memory",
+    )
+
+    assert result.memory_update_count == 1
+    memories = memory_store.retrieve("researcher-a", "abnormal selling")
+    assert [entry.memory_id for entry in memories] == ["MEM-001"]
+    assert memory_store.retrieve("researcher-b", "abnormal selling") == []

@@ -8,6 +8,7 @@ from alpha_research.agents.opencode_roles import (
     OpenCodeResultAnalyst,
     OpenCodeReviewer,
 )
+from alpha_research.factor.catalog import SeedFactor
 from alpha_research.core.schemas import (
     FactorCandidate,
     HypothesisCard,
@@ -187,3 +188,54 @@ def test_opencode_result_analyst_can_skip_memory():
         "round-002",
     )
     assert entry is None
+
+
+
+def test_opencode_factor_builder_rejects_unknown_seed_parent_id():
+    cli = StubCLI(
+        [
+            (
+                '[{"formula":"rank(close)",'
+                '"parent_factor_ids":["F-UNKNOWN"],'
+                '"rationale":"Refines a seed factor."}]'
+            )
+        ]
+    )
+    builder = OpenCodeFactorBuilder(
+        cli,
+        seed_factors=(
+            SeedFactor(
+                factor_id="F-01",
+                formula="rank(close)",
+            ),
+        ),
+    )
+    with pytest.raises(ValueError, match="outside the supplied seed catalog"):
+        builder.construct(make_hypothesis(), "researcher-a")
+
+
+def test_opencode_researcher_receives_seed_catalog_in_prompt():
+    cli = StubCLI(
+        [
+            (
+                '[{"title":"Liquidity reversal",'
+                '"economic_mechanism":"Temporary selling pressure may reverse.",'
+                '"expected_direction":1,'
+                '"falsification_criteria":["No positive IC in validation."],'
+                '"novelty_claim":"Condition on abnormal selling."}]'
+            )
+        ]
+    )
+    researcher = OpenCodeResearcher(
+        cli,
+        seed_factors=(
+            SeedFactor(
+                factor_id="F-01",
+                formula="rank(close)",
+                family="reversal",
+                economic_meaning="Short-term price reversal.",
+            ),
+        ),
+    )
+    researcher.propose(make_task(), [])
+    assert "F-01" in cli.calls[0][0]

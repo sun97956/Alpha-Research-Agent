@@ -63,13 +63,14 @@ SECTOR_OF = {}             # permno（int）→ GICS 行业名；load_wide 时�
 # 读数据：把行情表按字段拆成宽表（行=交易日，列=股票）
 # 成分口径：只保留落在 S&P 500 成分区间内的股票-日，区间外置缺失
 # ============================================================
-def load_wide():
+def load_wide(include_raw_close=False):
     df = pd.read_parquet(DATA_PATH, filters=[("date", "<=", pd.Timestamp(LOAD_END))])
     df = df.sort_values(["date", ID_COL])
     wide = {}
     for f in ("open", "high", "low", "close", "volume", "mktcap"):
         wide[f] = df.pivot(index="date", columns=ID_COL, values=f)
     close = wide["close"]
+    raw_close = close.copy()
     memb = pd.read_parquet(MEMB_PATH)
     by_permno = {int(p): g for p, g in memb.groupby(ID_COL)}
     mask = pd.DataFrame(False, index=close.index, columns=close.columns)
@@ -97,6 +98,8 @@ def load_wide():
     ivol, resid = _precomp_fields(close, wide["mktret"])
     wide["ivol20"] = ivol.where(mask)
     wide["resid_ret"] = resid.where(mask)
+    if include_raw_close:
+        wide["raw_close"] = raw_close
     return wide
 
 def _precomp_fields(close, mktret):

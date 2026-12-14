@@ -44,6 +44,7 @@ class ResearchRoundResult:
     hypothesis_count: int
     candidate_count: int
     accepted_count: int
+    revise_count: int
     rejected_count: int
     evaluated_count: int
     memory_update_count: int
@@ -87,16 +88,19 @@ class ResearchLoop:
         if safe_round_id in {"", ".", ".."}:
             raise ValueError("round_id does not produce a safe artifact directory")
 
-        journal = JsonlJournal(
-            self.artifact_root / safe_round_id / "ledger.jsonl",
-            round_id=chosen_round_id,
-        )
+        ledger_path = self.artifact_root / safe_round_id / "ledger.jsonl"
+        if ledger_path.exists():
+            raise FileExistsError(
+                f"research round already exists and is immutable: {ledger_path}"
+            )
+        journal = JsonlJournal(ledger_path, round_id=chosen_round_id)
         journal.append("task_created", task)
         journal.append("memory_context_loaded", list(relevant_memory))
 
         hypotheses: list[HypothesisCard] = []
         candidates: list[FactorCandidate] = []
         accepted_count = 0
+        revise_count = 0
         rejected_count = 0
         evaluated_count = 0
         memory_count = 0
@@ -186,7 +190,10 @@ class ResearchLoop:
                     raise ValueError("review decision candidate_id does not match candidate")
                 journal.append("review_decision", decision)
 
-                if decision.status != "accept":
+                if decision.status == "revise":
+                    revise_count += 1
+                    continue
+                if decision.status == "reject":
                     rejected_count += 1
                     continue
                 accepted_count += 1
@@ -230,6 +237,7 @@ class ResearchLoop:
                 hypothesis_count=len(hypotheses),
                 candidate_count=len(candidates_to_review),
                 accepted_count=accepted_count,
+                revise_count=revise_count,
                 rejected_count=rejected_count,
                 evaluated_count=evaluated_count,
                 memory_update_count=memory_count,

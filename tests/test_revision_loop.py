@@ -121,6 +121,10 @@ def test_reviewer_revision_is_resubmitted_and_rechecked(tmp_path):
     event_types = [event["event_type"] for event in events]
     assert "candidate_revised" in event_types
     assert event_types.count("review_decision") == 2
+    lifecycle_events = [event for event in events if event["event_type"] == "factor_lifecycle_initialized"]
+    assert len(lifecycle_events) == 1
+    assert lifecycle_events[0]["payload"]["status"] == "PROVISIONAL"
+    assert lifecycle_events[0]["payload"]["birth_period_end"] == "2016-12-31"
 
 
 def test_revision_budget_prevents_unbounded_loop(tmp_path):

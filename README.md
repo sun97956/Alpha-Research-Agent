@@ -126,7 +126,7 @@ The first single-round orchestration layer is now present:
 - Optional ResultAnalyst produces evidence-linked memory entries.
 - ResearchLoop enforces hypothesis/candidate/evaluation budgets and writes every event to a round-specific JSONL ledger.
 
-The loop is runtime-agnostic: it accepts implementations through Python protocols and can be tested with stubs without calling an LLM. It does not yet contain OpenCode integration, a revision retry loop, concurrent multi-agent scheduling, or memory retrieval/indexing.
+The loop accepts role implementations through Python protocols and can be tested with stubs. It now includes an optional OpenCode CLI adapter for structured Researcher, FactorBuilder, Reviewer, and ResultAnalyst roles. The role profiles deny all tool permissions; deterministic evaluation remains Python-owned. Automatic revise/retry, concurrent multi-agent scheduling, and embedding-based memory retrieval are not implemented yet.
 
 See [single-agent loop documentation](docs/single_agent_loop.md).
 
@@ -138,3 +138,15 @@ The loop now supports a first version of private/shared memory:
 - analyst memory writes must cite the current round ID.
 
 This is lexical retrieval, not vector semantic search. Automatic memory summarization and consolidation are not implemented yet.
+
+
+## OpenCode runtime
+
+The repository includes OpenCode CLI integration and four least-privilege agent profiles in .opencode/agents/. Configure OpenCode locally, authenticate a provider, and choose an available model:
+
+```bash
+opencode auth list
+opencode models
+```
+
+See [OpenCode runtime setup and quick start](docs/opencode_runtime.md). Unit tests use a fake CLI process; a live provider/model smoke test is still pending.

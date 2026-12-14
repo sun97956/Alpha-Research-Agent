@@ -34,7 +34,7 @@ def _string_tuple(value: Any, field_name: str) -> tuple[str, ...]:
 
 
 def _signed_direction(value: Any, field_name: str) -> int:
-    if isinstance(value, bool) or value not in (-1, 1):
+    if isinstance(value, bool) or not isinstance(value, int) or value not in (-1, 1):
         raise ValueError(f"model JSON field {field_name!r} must be -1 or +1")
     return int(value)
 
@@ -76,7 +76,7 @@ class OpenCodeResearcher:
     def propose(
         self,
         task: ResearchTask,
-        relevant_memory: list[ResearchMemoryEntry] | tuple[ResearchMemoryEntry, ...],
+        relevant_memory: Sequence[ResearchMemoryEntry],
     ) -> list[HypothesisCard]:
         payload = {
             "task": asdict(task),
@@ -231,15 +231,25 @@ class OpenCodeReviewer:
         self.reviewer_id = reviewer_id
         self.agent = agent
 
-    def review(self, candidate: FactorCandidate) -> ReviewDecision:
-        payload = {"candidate": asdict(candidate)}
+    def review(
+        self,
+        hypothesis: HypothesisCard,
+        candidate: FactorCandidate,
+    ) -> ReviewDecision:
+        if candidate.hypothesis_id != hypothesis.hypothesis_id:
+            raise ValueError("candidate does not belong to the supplied hypothesis")
+        payload = {
+            "hypothesis": asdict(hypothesis),
+            "candidate": asdict(candidate),
+        }
         data = _run_json(
             self.cli,
             self.agent,
             payload,
             (
-                "You are a skeptical quantitative research reviewer. Review only the "
-                "hypothesis-to-formula reasoning supplied. You do not have backtest "
+                "You are a skeptical quantitative research reviewer. Compare the "
+                "candidate formula against its originating hypothesis and economic "
+                "mechanism. You do not have backtest "
                 "results and must not invent them. Check mechanism alignment, "
                 "falsifiability, formula clarity, redundancy concerns visible from "
                 "the supplied context, and avoidable complexity. Return one JSON "

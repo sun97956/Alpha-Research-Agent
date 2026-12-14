@@ -12,7 +12,6 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-
 ReviewStatus = Literal["accept", "revise", "reject"]
 FactorLifecycle = Literal["PROVISIONAL", "ACTIVE", "WATCH", "QUARANTINE", "RETIRED"]
 

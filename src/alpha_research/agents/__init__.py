@@ -1,7 +1,7 @@
 """Agent role implementations and model-runtime adapters."""
 
 from .opencode_cli import (
-    OpenCodeCLI,
+    OpenCodeBudgetExceededError,\n    OpenCodeCLI,
     OpenCodeError,
     OpenCodeProtocolError,
     OpenCodeRunResult,
@@ -18,7 +18,7 @@ from .opencode_roles import (
 )
 
 __all__ = [
-    "OpenCodeCLI",
+    "OpenCodeBudgetExceededError",\n    "OpenCodeCLI",
     "OpenCodeError",
     "OpenCodeFactorBuilder",
     "OpenCodeProtocolError",

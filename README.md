@@ -157,13 +157,13 @@ See [single-agent loop](docs/single_agent_loop.md), [multi-agent scheduler](docs
 
 ## Run the complete A/B/C/D comparison
 
-Follow [docs/abcd_experiment.md](docs/abcd_experiment.md) to freeze the A and B baseline pools, run C/D research, validate C/D candidates over 2017–2019, and execute one unified comparison:
+Follow [docs/abcd_experiment.md](docs/abcd_experiment.md) to freeze the A and B baseline pools, run C/D research, initialize and validate all four groups over 2017–2019, and execute one unified comparison:
 
 ~~~bash
-python scripts/run_abcd_experiment.py --data-dir ../Alpha-Mining-Harness/data --pool-a experiment_inputs/A_seed_pool.json --pool-b ../Alpha-Mining-Harness/research/evolution/population_window3.json --pool-c experiment_inputs/C_frozen.json --pool-d experiment_inputs/D_frozen.json --experiment-id abcd-v1-001 --output-root results/abcd --evaluation-mode both
+python scripts/run_abcd_experiment.py --data-dir ../Alpha-Mining-Harness/data --pool-a experiment_inputs/A_frozen.json --pool-b experiment_inputs/B_frozen.json --pool-c experiment_inputs/C_frozen.json --pool-d experiment_inputs/D_frozen.json --experiment-id abcd-v1-001 --output-root results/abcd --evaluation-mode both
 ~~~
 
-The script writes a manifest, validation metrics, matched factor IDs, LightGBM metrics and predictions for each group, and a comparison summary. It requires all four input pools to exist and contain active factors; it does not manufacture a result for a group that has no validated factors.
+The script writes a manifest, validation metrics, matched factor IDs, LightGBM metrics and predictions for each eligible group, and a comparison summary. All four pool files must exist. If any group has no ACTIVE factors after common validation, that group is explicitly marked skipped; the report is not a complete four-group comparison.
 
 ## Run the frozen-pool LightGBM evaluation
 

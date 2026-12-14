@@ -102,14 +102,14 @@ cli = OpenCodeCLI(
 
 context = load_evaluation_context(
     data_dir="./data",
-    load_end="2019-12-31",
+    load_end="2015-12-31",
     horizon=20,
 )
 
 evaluator = DeterministicFactorEvaluator(
     context=context,
     start_date="2000-01-03",
-    end_date="2019-11-29",
+    end_date="2015-11-30",
     constraints=FormulaConstraints(
         max_operators=15,
         max_rolling_window=252,

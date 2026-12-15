@@ -21,7 +21,11 @@ def main() -> None:
     parser.add_argument("--output", required=True, help="Output frozen factor-pool JSON")
     args = parser.parse_args()
 
-    record_paths = sorted(Path(args.records_dir).glob("*.json"))
+    record_paths = sorted(
+        path
+        for path in Path(args.records_dir).glob("*.json")
+        if path.name != "initialization_report.json"
+    )
     if not record_paths:
         raise SystemExit(f"No lifecycle JSON records found in {args.records_dir}")
     records = [load_lifecycle_record(path) for path in record_paths]

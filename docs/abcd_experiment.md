@@ -129,12 +129,7 @@ python scripts/initialize_factor_lifecycle_pool.py --candidate-pool experiment_i
 python scripts/initialize_factor_lifecycle_pool.py --candidate-pool experiment_inputs/B_prevalidation.json --records-dir lifecycles/B
 ~~~
 
-C、D 的 ledger 会记录生命周期初始化事件，但不会自动创建独立 JSON 记录。因此，在候选导出后也要运行初始化工具；C/D 使用 `--include-nonactive`，因为导出状态为“待人工冻结”：
-
-~~~powershell
-python scripts/initialize_factor_lifecycle_pool.py --candidate-pool experiment_inputs/C_candidates.json --records-dir lifecycles/C --include-nonactive
-python scripts/initialize_factor_lifecycle_pool.py --candidate-pool experiment_inputs/D_candidates.json --records-dir lifecycles/D --include-nonactive
-~~~
+C/D 的研究脚本在候选通过 Reviewer 且完成确定性评价后，已经在 `--lifecycle-root` 指定目录中写入独立的 PROVISIONAL 生命周期 JSON 记录。因此，**不要再对 C/D 运行初始化工具**，否则会因为记录已存在而拒绝覆盖。只需把候选导出报告传给验证脚本，并添加 `--include-nonactive`：这是因为候选报告中的状态为“待人工冻结”，不是 ACTIVE。验证脚本会用候选 ID 找到研究轮次已创建的生命周期记录。若报告显示某个候选缺少记录，说明该候选没有完成评价或运行产物不完整，应先检查 ledger 和 lifecycle 目录，不要手动伪造记录。
 
 所有 C/D 研究命令都显式设置 `--load-end 2015-12-31 --data-as-of 2015-12-31 --end-date 2015-11-30`。接着四组统一执行同一脚本：
 

@@ -61,21 +61,36 @@ New-Item -ItemType Directory -Force experiment_inputs
 Copy-Item ..\Alpha-Mining-Harness\population.json .\experiment_inputs\A_seed_pool.json
 ~~~
 
-**B：传统搜索池（必须在验证前截取）。** 旧仓库 README 的第三窗口是：样本期 2006–2015，验证期 2016–2019。`validate.py` 会在第三窗口验证后写出 `research/evolution/population_window3.json`；该文件已经看过 2017–2019，**禁止作为本实验 B 输入**。
+复制后核对 A 文件：应有 50 条因子，编号从 \`G0-\` 开始，\`代数\` 全部为 0，状态全部为“在池”。如果你本地的 V1 population.json 已经被旧实验改过，不要把它当 A；从干净的 Alpha-Mining-Harness checkout 重新取得初始文件。
+
+**B：传统搜索池（必须在验证前截取）。** 旧仓库第三窗口的搜索样本期是 2006–2015，原 V1 验证期是 2016–2019。\`validate.py --window 3\` 会在验证后写出 \`research/evolution/population_window3.json\`；该文件已经看过验证数据，**禁止作为本实验 B 输入**。
 
 在旧仓库完成前两个窗口后，按以下顺序执行第三窗口：
 
 ~~~powershell
-# 从第二窗口验证后的状态恢复种群
+# 1. 从第二窗口验证后的状态恢复种群
 Copy-Item .\research\evolution\population_window2.json .\population.json
-# 先按旧项目 README/SKILL.md 生成第三窗口候选，再执行样本期进化
-python loop.py --candidates <第三窗口候选文件> --train-start 2006-01-03 --train-end 2015-12-31
-# 关键：loop.py 刚结束、validate.py 尚未运行时，立即保存 B
+
+# 2. 生成第三窗口材料包
+python gen_context.py
+
+# 3. 在 Alpha-Mining-Harness 仓库根目录启动 OpenCode
+opencode
+~~~
+
+在 OpenCode 会话中，让主 Agent 阅读 \`SKILL.md\` 和 \`research/evolution/context_round3.md\`，按照 SKILL.md 为每条在池因子生成一条候选。候选应先原样存入 \`research/evolution/round3_incoming.json\`；通过杂交次数检查后，再按 \`loop.py\` 所需 JSON 格式写入 \`research/evolution/candidates_round3.json\`。每个候选至少包含 \`亲本\`、\`方法\`、\`公式\`、\`预期符号\` 和 \`机制假设\`。不要让 Agent 修改 \`population.json\` 或直接运行 \`validate.py\`。
+
+然后回到 PowerShell 执行：
+
+~~~powershell
+# 4. 只在 2006-2015 搜索样本期内评价候选
+python loop.py --candidates .\research\evolution\candidates_round3.json --train-start 2006-01-03 --train-end 2015-12-31
+
+# 5. 关键：loop.py 刚结束、validate.py 尚未运行时，立即保存 B
 Copy-Item .\population.json ..\Alpha-Research-Agent\experiment_inputs\B_prevalidation.json
 ~~~
 
-第三窗口的 `validate.py --window 3` 不要在截取 B 之前运行。若需要完成 V1 自己的第三窗口验证，可在 B 快照保存后再运行，但该验证产物不作为本次共同验证的输入。把旧仓库 commit、模型 ID、候选文件、ledger 和 B_prevalidation.json 的 SHA256 一起归档。
-
+第三窗口的 \`validate.py --window 3\` 不要在截取 B 之前运行。若需要完成 V1 自己的第三窗口验证，可在 B 快照保存后再运行，但该验证产物不作为本次共同验证的输入。把旧仓库 commit、OpenCode 模型 ID、round3 候选文件、ledger 和 B_prevalidation.json 的 SHA256 一起归档。
 ## 5. 运行 C：单 Agent
 
 先检查 OpenCode 已安装、已认证，且模型 ID 可用：

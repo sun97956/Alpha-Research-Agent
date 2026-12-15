@@ -6,6 +6,11 @@ on:
     branches: [main]
     paths:
       - .github/workflows/real-data-smoke.yml
+      - src/alpha_research/evaluation/**
+      - src/alpha_research/factor/**
+      - scripts/preflight_smoke_test.py
+      - scripts/run_lightgbm_evaluation.py
+      - scripts/validate_factor_lifecycle.py
 
 jobs:
   real-data-smoke:

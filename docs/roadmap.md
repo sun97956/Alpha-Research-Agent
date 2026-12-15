@@ -22,7 +22,8 @@
 - [x] Add frozen-pool LightGBM feature/target construction with point-in-time universe ranks.
 - [x] Add purged model tuning, final 2000-2019 refit, and 2020-2026 exploratory predictions.
 - [x] Add synthetic LightGBM pipeline tests and prediction/metrics export.
-- [ ] Run full-data integration against the V1 Parquet release and add source-file checksum validation.
+- [x] Add a real-data smoke workflow against the released V1 Parquet data, including schema checks, deterministic factor evaluation, a short LightGBM fit, and lifecycle validation.
+- [ ] Run the complete multi-factor LightGBM experiment on all four frozen pools and record the full data/pool hashes.
 - [ ] Verify point-in-time sector classification before enabling sector operators.
 
 **Exit criterion:** the same config and data version produce the same factor values, labels, metrics, and experiment record.
@@ -44,7 +45,8 @@
 - [x] Add an OpenCode ResultAnalyst adapter and tests for evidence-linked memory output.
 - [x] Add deterministic factor lifecycle states with post-birth OOS evidence, persistence, and ACTIVE-only frozen-pool export.
 - [x] Initialize accepted, evaluated candidates as PROVISIONAL in the research ledger.
-- [ ] Wire real OOS evaluation blocks into lifecycle updates and run full lifecycle integration.
+- [x] Add a 2017–2019 validation CLI that computes real Rank IC/HAC evidence and updates persisted lifecycle records; exercise it in the real-data smoke workflow.
+- [ ] Run the lifecycle validator on the full live single-agent and multi-agent candidate outputs.
 - [ ] Run a live fixed-budget single-agent baseline with actual model calls and full-data evaluation.
 
 **Exit criterion:** every candidate has a pre-test hypothesis, review outcome, deterministic result, and follow-up record.
@@ -66,7 +68,7 @@
 
 - [ ] Run A/B/C/D under matched candidate, model-call, and evaluator budgets.
 - [ ] Add no-memory, no-specialization, no-reviewer, and no-feedback ablations.
-- [ ] Add feature-count-matched LightGBM pool comparisons.
+- [x] Implement validation-only feature-count matching and a unified full-pool/matched-pool LightGBM comparison runner.
 - [ ] Evaluate stability across multiple time blocks.
 - [ ] Report discovery quality per unit of agent and evaluator budget.
 

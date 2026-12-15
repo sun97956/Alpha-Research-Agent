@@ -157,7 +157,7 @@ See [single-agent loop](docs/single_agent_loop.md), [multi-agent scheduler](docs
 
 ## Run the complete A/B/C/D comparison
 
-Follow [docs/abcd_experiment.md](docs/abcd_experiment.md) to freeze the A and B baseline pools, run C/D research, initialize and validate all four groups over 2017–2019, and execute one unified comparison:
+Follow [docs/abcd_experiment.md](docs/abcd_experiment.md) to freeze the A and B baseline pools, run C/D research, initialize the A/B baseline lifecycle records (C/D records are created automatically by accepted candidate evaluations), validate all four groups over 2017–2019, and execute one unified comparison:
 
 ~~~bash
 python scripts/run_abcd_experiment.py --data-dir ../Alpha-Mining-Harness/data --pool-a experiment_inputs/A_frozen.json --pool-b experiment_inputs/B_frozen.json --pool-c experiment_inputs/C_frozen.json --pool-d experiment_inputs/D_frozen.json --experiment-id abcd-v1-001 --output-root results/abcd --evaluation-mode both
@@ -200,6 +200,6 @@ tests/          # deterministic unit and synthetic integration tests
 
 ## Verification and limitations
 
-GitHub Actions runs the unit suite and Ruff on supported Python versions. The real-data smoke workflow downloads the V1 Parquet release, validates schemas and the seed catalog, evaluates a deterministic factor, runs a small real-data LightGBM model, and exercises 2017–2019 lifecycle validation. This does not test live OpenCode role calls or complete A/B/C/D results. Live model-backed research rounds and the full downstream experiments must still be run locally after OpenCode authentication and pool freezing. Model token/dollar cost accounting, formal ablations, transaction-cost simulation, and chunked large-panel inference remain limitations.
+GitHub Actions runs the unit suite and Ruff on Windows and Ubuntu with Python 3.11 and 3.13. The real-data smoke workflow downloads the V1 Parquet release, validates schemas and the seed catalog, evaluates a deterministic factor, runs a small real-data LightGBM model, and exercises 2017–2019 lifecycle validation. This does not test live OpenCode role calls or complete A/B/C/D results. Live model-backed research rounds and the full downstream experiments must still be run locally after OpenCode authentication and pool freezing. Model token/dollar cost accounting, formal ablations, transaction-cost simulation, and chunked large-panel inference remain limitations.
 
 The previous V1 exploratory LightGBM result is only a reference point, not evidence that the new agent method improves factor discovery.

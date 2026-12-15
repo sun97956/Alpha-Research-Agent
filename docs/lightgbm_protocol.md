@@ -15,7 +15,7 @@ For each factor formula:
 3. Convert values to daily cross-sectional percentile ranks.
 4. Keep missing individual factor values as NaN; LightGBM handles them natively.
 
-The feature tensor is then flattened into stock-date observations. A row is eligible when the stock belongs to the signal-date universe, its forward-return label is mature, and at least one factor feature is available.
+The evaluator first identifies stock-date rows that belong to the signal-date universe and have a mature forward-return label. It allocates a two-dimensional feature matrix only for those rows, then removes rows for which every factor is missing. This avoids constructing a full date × asset × factor tensor and copying it again during flattening.
 
 ## Target
 
@@ -33,7 +33,7 @@ Forward labels use unmasked raw close prices. This avoids making the existence o
 |---|---|---|
 | Model tuning train | 2000–2012 | Fit a temporary model |
 | Model tuning validation | 2013–2016 | Choose boosting iteration count by L2 early stopping |
-| Factor research | 2000–2016 | Generate and screen formulas |
+| Factor research | 2000–2015 | Generate and screen formulas |
 | Factor validation | 2017–2019 | Validate the frozen candidate pool |
 | Final model train | 2000–2019 | Refit LightGBM with the selected iteration count |
 | Exploratory test | 2020–2026-08-31 | Report OOS metrics once under the frozen protocol |
@@ -86,8 +86,8 @@ The resulting JSON and Parquet files are local artifacts. They should be archive
 
 ## Current limitations
 
-- The integration test uses synthetic panels. The full V1 Parquet release has not yet been run end-to-end in this environment.
-- There is not yet a factor-count-matched comparison selector. Supply separate, pre-frozen pools of equal size for that comparison.
-- The full-pool tensor is held in memory; large factor pools may require a chunked/Parquet feature cache.
+- The real-data smoke workflow has loaded the released V1 Parquet dataset and run deterministic factor evaluation, a one-factor LightGBM fit on a short 2020 test window, and 2017–2019 lifecycle validation. It does not yet run the complete four-group, multi-factor experiment.
+- The A/B/C/D runner now selects equal-count factor pools using only 2017–2019 validation metrics and writes both full-pool and matched-pool results. A complete comparison still requires actual frozen A/B/C/D input pools.
+- The eligible-row feature matrix remains dense and in memory. Very large factor pools may still require chunked feature generation or a Parquet feature cache.
 - Delisting returns and historical sector point-in-time classification are not inferred if they are absent from the source data.
 - 2020–2026 has been viewed in earlier exploratory runs. It is exploratory OOS, not a pristine blind test.

@@ -117,4 +117,4 @@ budgets or change dates to make a failed run appear successful.
 
 It does not establish that multi-agent research is better than single-agent
 research, that a discovered factor is robust, or that 2020–2026 is a blind
-test. After the smoke test, follow [the A/B/C/D execution manual](abcd_experiment.md): snapshot B before V1 window-3 validation, run C/D with the same 2015-12-31 information cutoff, initialize and validate all four pools on 2017–2019, then run the full-pool and feature-count-matched comparison with one shared LightGBM protocol.
+test. After the smoke test, follow [the A/B/C/D execution manual](abcd_experiment.md): snapshot B before V1 window-3 validation, run C/D with the same 2015-12-31 information cutoff, initialize the A/B baseline lifecycle records (C/D lifecycle records are already created by accepted candidate evaluations) and validate all four pools on 2017–2019, then run the full-pool and feature-count-matched comparison with one shared LightGBM protocol.

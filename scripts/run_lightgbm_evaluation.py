@@ -18,7 +18,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Evaluate a frozen factor pool with the common LightGBM protocol."
     )
-    parser.add_argument("--data-dir", required=True, help="Directory containing V1 Parquet data")
+    parser.add_argument("--data-dir", required=True, help="Directory containing market-data Parquet files")
     parser.add_argument(
         "--factor-pool",
         required=True,

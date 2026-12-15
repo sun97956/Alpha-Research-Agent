@@ -7,7 +7,7 @@ name = "alpha-research-agent"
 version = "0.1.0"
 description = "A reproducible multi-agent system for hypothesis-driven quantitative factor research"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = "==3.11.*"
 license = "MIT"
 dependencies = [
   "numpy>=1.26",
@@ -19,23 +19,5 @@ dependencies = [
   "PyYAML>=6.0",
 ]
 
-[project.optional-dependencies]
-dev = [
-  "pytest>=8.0",
-  "ruff>=0.4",
-  "mypy>=1.10",
-]
-
 [tool.setuptools.packages.find]
 where = ["src"]
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["src", "."]
-
-[tool.ruff]
-line-length = 100
-target-version = "py311"
-
-[tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP"]

@@ -35,7 +35,7 @@ REQUIRED_DATA_FILES = (
 )
 GROUP_NAMES = {
     "A": "Seed factor baseline",
-    "B": "Traditional search (Alpha-Mining-Harness)",
+    "B": "Traditional evolutionary-search baseline",
     "C": "Single-agent research",
     "D": "Multi-agent research",
 }
@@ -222,7 +222,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--pool-b",
         required=True,
-        help="ACTIVE V1 traditional-search pool, snapshotted before its window-3 validation",
+        help="ACTIVE traditional-search baseline pool, frozen before common validation",
     )
     parser.add_argument(
         "--pool-c",

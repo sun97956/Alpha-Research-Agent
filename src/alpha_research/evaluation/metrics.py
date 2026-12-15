@@ -57,7 +57,7 @@ def daily_rank_ic(
 ) -> pd.Series:
     """Calculate daily Spearman correlation using average cross-sectional ranks.
 
-    The implementation matches the V1 evaluator's Rank IC definition while
+    The implementation uses the project's Rank IC definition while
     returning NaN for dates with too few observations or a constant vector.
     """
     if min_cross_section < 2:

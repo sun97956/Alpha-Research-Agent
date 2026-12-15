@@ -46,11 +46,11 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Run independent, budget-matched researcher loops for one task."
     )
-    parser.add_argument("--data-dir", required=True, help="Directory containing V1 Parquet data")
-    parser.add_argument("--seed-pool", required=True, help="V1 population JSON seed pool")
+    parser.add_argument("--data-dir", required=True, help="Directory containing market-data Parquet files")
+    parser.add_argument("--seed-pool", required=True, help="Seed factor-pool JSON")
     parser.add_argument("--profiles", required=True, help="YAML file defining researcher profiles")
     parser.add_argument("--question", required=True, help="Parent research question")
-    parser.add_argument("--budget-id", default="multi-agent-v1")
+    parser.add_argument("--budget-id", default="multi-agent")
     parser.add_argument("--round-id", default=None)
     parser.add_argument(
         "--model", default=None, help="Optional OpenCode model ID: provider/model"
@@ -144,7 +144,7 @@ def main() -> int:
         data_as_of=data_as_of,
         budget_id=args.budget_id,
         target_definition=target_definition,
-        context_refs=("v1-point-in-time-market-panel",),
+        context_refs=("point-in-time-market-panel",),
     )
 
     # One immutable data context and evaluator are shared by all researchers.

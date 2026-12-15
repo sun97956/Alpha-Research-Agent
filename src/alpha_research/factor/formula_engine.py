@@ -1,4 +1,4 @@
-"""Deterministic factor formula engine, adapted from Alpha-Mining-Harness V1.
+"""Deterministic factor formula engine for point-in-time factor research.
 
 This module computes formula values only. It does not calculate or judge
 predictive metrics. Set ALPHA_RESEARCH_DATA_DIR or call configure() to locate

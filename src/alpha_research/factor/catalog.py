@@ -1,4 +1,4 @@
-"""Load a compact, auditable seed-factor catalog from a V1 population JSON."""
+"""Load a compact, auditable seed-factor catalog from a JSON pool."""
 from __future__ import annotations
 
 import json
@@ -20,7 +20,7 @@ def load_seed_catalog(
     path: str | Path,
     active_only: bool = True,
 ) -> tuple[SeedFactor, ...]:
-    """Load the active seed factors from a V1 population or a plain JSON list."""
+    """Load active seed factors from a JSON pool or a plain JSON list."""
     source = Path(path)
     with source.open("r", encoding="utf-8") as handle:
         payload = json.load(handle)

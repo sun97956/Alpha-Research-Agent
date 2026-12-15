@@ -39,12 +39,12 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Run one single-agent hypothesis-to-factor research round."
     )
-    parser.add_argument("--data-dir", required=True, help="Directory containing V1 Parquet data")
+    parser.add_argument("--data-dir", required=True, help="Directory containing market-data Parquet files")
     parser.add_argument(
         "--seed-pool",
         required=True,
         help=(
-            "V1 population JSON (e.g. ../Alpha-Mining-Harness/population.json); "
+            "Seed factor-pool JSON; "
             "its active formulas, IDs, families, and meanings seed the research."
         ),
     )
@@ -56,7 +56,7 @@ def parse_args() -> argparse.Namespace:
         help="Research direction; repeat this option for multiple directions",
     )
     parser.add_argument("--researcher-id", default="researcher-01")
-    parser.add_argument("--budget-id", default="single-agent-v1")
+    parser.add_argument("--budget-id", default="single-agent")
     parser.add_argument("--round-id", default=None)
     parser.add_argument(
         "--model",
@@ -134,7 +134,7 @@ def main() -> int:
         data_as_of=data_as_of,
         budget_id=args.budget_id,
         target_definition=target_definition,
-        context_refs=("v1-point-in-time-market-panel",),
+        context_refs=("point-in-time-market-panel",),
     )
 
     # Market data are loaded exactly once for all candidate evaluations in this round.

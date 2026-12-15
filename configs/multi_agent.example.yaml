@@ -29,3 +29,14 @@ researchers:
       persistent illiquidity.
     context_refs:
       - market-microstructure
+  - researcher_id: volatility_risk_premia
+    specialization: volatility and risk premia
+    scope_tags:
+      - volatility
+      - risk-premia
+    research_brief: >
+      Study volatility dynamics, downside risk, and compensation for bearing
+      systematic or idiosyncratic risk. Seek mechanisms distinct from momentum,
+      reversal, and liquidity effects.
+    context_refs:
+      - volatility-risk

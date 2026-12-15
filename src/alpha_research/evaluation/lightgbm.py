@@ -125,9 +125,9 @@ def build_factor_feature_panel(
 ) -> FactorFeaturePanel:
     """Calculate daily cross-sectional percentile-rank features for a frozen pool.
 
-    The panel keeps only signal-date universe members with a mature forward
-    return and at least one usable feature. Missing individual features remain
-    NaN; LightGBM handles them natively.
+    Allocate the feature matrix only for signal-date universe rows with mature
+    labels. This avoids holding a full date x asset x factor tensor and then
+    copying it again when flattening the eligible rows.
     """
     if not factor_formulas:
         raise ValueError("factor_formulas must contain at least one factor")
@@ -146,26 +146,36 @@ def build_factor_feature_panel(
     if len(dates) == 0 or len(assets) == 0:
         raise ValueError("evaluation context has no common dates/assets")
 
-    universe = context.universe_close.reindex(
-        index=dates, columns=assets
-    ).notna().to_numpy()
-    raw_target_frame = context.forward_returns.reindex(
-        index=dates, columns=assets
-    ).replace([np.inf, -np.inf], np.nan)
     universe_frame = context.universe_close.reindex(
-        index=dates, columns=assets
+        index=dates,
+        columns=assets,
     ).notna()
-    raw_target_frame = raw_target_frame.where(universe_frame)
-    target_return = raw_target_frame.to_numpy(dtype=np.float32)
-    target_rank = raw_target_frame.rank(
+    universe = universe_frame.to_numpy(dtype=bool)
+    raw_target_frame = (
+        context.forward_returns.reindex(index=dates, columns=assets)
+        .replace([np.inf, -np.inf], np.nan)
+        .where(universe_frame)
+    )
+    target_return_matrix = raw_target_frame.to_numpy(dtype=np.float32)
+    target_rank_matrix = raw_target_frame.rank(
         axis=1,
         method="average",
         pct=True,
     ).to_numpy(dtype=np.float32)
 
+    valid_target = np.isfinite(target_return_matrix) & np.isfinite(target_rank_matrix)
+    base_eligible = universe & valid_target
+    eligible_flat_indices = np.flatnonzero(base_eligible.ravel())
+    if eligible_flat_indices.size == 0:
+        raise ValueError("no eligible stock-date rows remain after label alignment")
+
+    target_return = target_return_matrix.ravel()[eligible_flat_indices]
+    target_rank = target_rank_matrix.ravel()[eligible_flat_indices]
+    del raw_target_frame, target_return_matrix, target_rank_matrix, universe, valid_target
+
     feature_names = tuple(factor_formulas.keys())
-    feature_tensor = np.full(
-        (len(dates), len(assets), len(feature_names)),
+    features = np.full(
+        (eligible_flat_indices.size, len(feature_names)),
         np.nan,
         dtype=np.float32,
     )
@@ -181,34 +191,38 @@ def build_factor_feature_panel(
                 f"factor {factor_id} formula rejected: "
                 + "; ".join(validation.reasons)
             )
+
         values = formula_engine.eval_formula(formula, context.wide)
         values = values.reindex(index=dates, columns=assets)
         values = values.replace([np.inf, -np.inf], np.nan)
         values = values.where(universe_frame)
-        ranked = values.rank(axis=1, method="average", pct=True)
-        feature_tensor[:, :, feature_index] = ranked.to_numpy(dtype=np.float32)
+        ranked_values = values.rank(
+            axis=1,
+            method="average",
+            pct=True,
+        ).to_numpy(dtype=np.float32)
+        features[:, feature_index] = ranked_values.ravel()[eligible_flat_indices]
+        del values, ranked_values
 
-    valid_target = np.isfinite(target_rank) & np.isfinite(target_return)
-    has_feature = np.isfinite(feature_tensor).any(axis=2)
-    eligible = universe & valid_target & has_feature
-    if not eligible.any():
+    has_feature = np.isfinite(features).any(axis=1)
+    if not has_feature.any():
         raise ValueError("no eligible stock-date rows remain after feature/label alignment")
+    if not has_feature.all():
+        features = features[has_feature]
+        target_rank = target_rank[has_feature]
+        target_return = target_return[has_feature]
+        eligible_flat_indices = eligible_flat_indices[has_feature]
 
-    date_grid = np.broadcast_to(
-        np.arange(len(dates), dtype=np.int32)[:, None],
-        (len(dates), len(assets)),
-    )
-    asset_grid = np.broadcast_to(
-        np.arange(len(assets), dtype=np.int32)[None, :],
-        (len(dates), len(assets)),
-    )
+    asset_count = len(assets)
+    date_codes = (eligible_flat_indices // asset_count).astype(np.int32, copy=False)
+    asset_codes = (eligible_flat_indices % asset_count).astype(np.int32, copy=False)
 
     return FactorFeaturePanel(
-        features=feature_tensor[eligible],
-        target_rank=target_rank[eligible],
-        target_return=target_return[eligible],
-        date_codes=date_grid[eligible],
-        asset_codes=asset_grid[eligible],
+        features=features,
+        target_rank=target_rank,
+        target_return=target_return,
+        date_codes=date_codes,
+        asset_codes=asset_codes,
         dates=pd.DatetimeIndex(dates),
         assets=assets,
         feature_names=feature_names,

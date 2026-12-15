@@ -23,8 +23,10 @@ from alpha_research.factor.lifecycle import (
 )
 
 VALIDATION_PERIODS = (
-    ("2017", "2017-01-01", "2017-12-31"),
-    ("2018", "2018-01-01", "2018-12-31"),
+    # Stop each annual signal block early enough for every 20-day label to mature
+    # before the next calendar-year block begins.
+    ("2017", "2017-01-01", "2017-11-29"),
+    ("2018", "2018-01-01", "2018-11-29"),
     ("2019", "2019-01-01", "2019-11-29"),
 )
 

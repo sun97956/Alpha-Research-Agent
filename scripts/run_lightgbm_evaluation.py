@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Train the frozen-pool LightGBM model and evaluate exploratory OOS predictions."""
+"""Run the frozen 50-factor A baseline: internal tuning, 2017-2019 OOS, 2020+ holdout."""
 from __future__ import annotations
 
 import argparse
@@ -57,7 +57,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output-json", default="results/lightgbm_metrics.json")
     parser.add_argument(
         "--output-predictions",
-        default="results/lightgbm_test_predictions.parquet",
+        default="results/lightgbm_oos_holdout_predictions.parquet",
     )
     parser.add_argument(
         "--include-nonactive",

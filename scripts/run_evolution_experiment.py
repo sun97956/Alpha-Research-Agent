@@ -13,6 +13,9 @@ import yaml
 from alpha_research.evolution.genetic_programming import evolve
 from alpha_research.evaluation.context import load_evaluation_context
 from alpha_research.evaluation.metrics import evaluate_factor
+from alpha_research.evaluation.lightgbm import (
+    LightGBMConfig, run_lightgbm_evaluation, save_lightgbm_result,
+)
 from alpha_research.factor import formula_engine
 from alpha_research.factor.validation import FormulaConstraints
 
@@ -135,7 +138,10 @@ def main() -> None:
         formula = item.individual.formula
         if not math.isfinite(item.fitness):
             continue
-        factor = cache[formula][1].loc[cfg["evaluation"]["oos_start"]:cfg["evaluation"]["holdout_end"]]
+        # Correlation pruning uses only the fitness period; OOS/Holdout stay untouched.
+        factor = cache[formula][1].loc[
+            cfg["evaluation"]["fitness_start"]:cfg["evaluation"]["fitness_end"]
+        ]
         duplicate = False
         for kept in selected:
             other = cache[kept["formula"]][1].loc[factor.index.intersection(cache[kept["formula"]][1].index),
@@ -168,12 +174,48 @@ def main() -> None:
     pd.DataFrame(selected).to_csv(output / cfg["outputs"]["selected"], index=False)
     pd.DataFrame(metrics_rows).to_csv(output / cfg["outputs"]["factor_metrics"], index=False)
     pd.DataFrame(correlations).to_csv(output / cfg["outputs"]["correlations"], index=False)
+    # Fair downstream comparison: feed the evolved factor pool into the
+    # exact same LightGBM evaluator used by Experiment A.
+    factor_formulas = {
+        f"B-{index:03d}": item["formula"]
+        for index, item in enumerate(selected, start=1)
+    }
+    if factor_formulas:
+        lgb_config = LightGBMConfig(
+            label_horizon=cfg["data"]["horizon"],
+            min_cross_section=cfg["data"]["min_cross_section"],
+            hac_lags=cfg["evaluation"]["hac_lags"],
+            purge_trading_days=cfg["evaluation"]["purge_trading_days"],
+            oos_train_end=cfg["evaluation"]["fitness_end"],
+            oos_start=cfg["evaluation"]["oos_start"],
+            oos_end=cfg["evaluation"]["oos_end"],
+            final_train_end=cfg["evaluation"]["oos_end"],
+            test_start=cfg["evaluation"]["holdout_start"],
+            test_end=cfg["evaluation"]["holdout_end"],
+        )
+        model_result, predictions = run_lightgbm_evaluation(
+            context=context,
+            factor_formulas=factor_formulas,
+            config=lgb_config,
+            constraints=constraints,
+        )
+        save_lightgbm_result(
+            model_result,
+            predictions,
+            output / "lightgbm_metrics.json",
+            output / "lightgbm_predictions.parquet",
+        )
+    else:
+        model_result = None
+
     (output / cfg["outputs"]["report"]).write_text(
         "# Experiment B: Genetic Programming Factor Search\n\n"
         f"- Seed formulas: {len(seed_formulas)}\n"
         f"- Population: {cfg['evolution']['population_size']}\n"
         f"- Generations: {cfg['evolution']['generations']}\n"
         f"- Selected factors: {len(selected)}\n"
+        f"- Downstream LightGBM OOS Rank IC: {model_result.oos_metrics.get('mean_rank_ic') if model_result else 'not run'}\n"
+        f"- Downstream LightGBM Holdout Rank IC: {model_result.test_metrics.get('mean_rank_ic') if model_result else 'not run'}\n"
         "- Holdout is exploratory because it has already been inspected.\n",
         encoding="utf-8",
     )

@@ -27,6 +27,9 @@ class LightGBMConfig:
     tuning_train_end: str = "2012-11-30"
     tuning_validation_start: str = "2013-01-02"
     tuning_validation_end: str = "2016-11-30"
+    oos_train_end: str = "2016-11-30"
+    oos_start: str = "2017-01-03"
+    oos_end: str = "2019-11-29"
     final_train_start: str = "2000-01-03"
     final_train_end: str = "2019-11-29"
     test_start: str = "2020-01-02"
@@ -67,6 +70,8 @@ class LightGBMConfig:
             pd.Timestamp(self.tuning_train_end),
             pd.Timestamp(self.tuning_validation_start),
             pd.Timestamp(self.tuning_validation_end),
+            pd.Timestamp(self.oos_start),
+            pd.Timestamp(self.oos_end),
             pd.Timestamp(self.test_start),
             pd.Timestamp(self.test_end),
         ]
@@ -74,8 +79,16 @@ class LightGBMConfig:
             raise ValueError("train, validation, final-train, and test dates must be chronological")
         if pd.Timestamp(self.tuning_train_end) >= pd.Timestamp(self.tuning_validation_start):
             raise ValueError("tuning_train_end must be before tuning_validation_start")
-        if pd.Timestamp(self.tuning_validation_end) >= pd.Timestamp(self.test_start):
-            raise ValueError("tuning_validation_end must be before test_start")
+        if pd.Timestamp(self.tuning_validation_end) >= pd.Timestamp(self.oos_start):
+            raise ValueError("tuning_validation_end must be before oos_start")
+        if pd.Timestamp(self.oos_end) >= pd.Timestamp(self.test_start):
+            raise ValueError("oos_end must be before test_start")
+        if not (
+            pd.Timestamp(self.tuning_validation_end)
+            <= pd.Timestamp(self.oos_train_end)
+            < pd.Timestamp(self.oos_start)
+        ):
+            raise ValueError("oos_train_end must include the tuning period and precede oos_start")
         if pd.Timestamp(self.final_train_start) > pd.Timestamp(self.tuning_train_start):
             raise ValueError("final_train_start cannot be later than tuning_train_start")
         if pd.Timestamp(self.final_train_end) < pd.Timestamp(self.tuning_validation_end):
@@ -108,9 +121,12 @@ class LightGBMEvaluationResult:
     feature_count: int
     train_rows_for_early_stopping: int
     validation_rows: int
+    oos_train_rows: int
+    oos_rows: int
     final_train_rows: int
     test_rows: int
     tuning_validation_metrics: dict[str, Any]
+    oos_metrics: dict[str, Any]
     test_metrics: dict[str, Any]
     config: dict[str, Any]
 
@@ -311,7 +327,7 @@ def run_lightgbm_evaluation(
     config: LightGBMConfig | None = None,
     constraints: FormulaConstraints | None = None,
 ) -> tuple[LightGBMEvaluationResult, pd.DataFrame]:
-    """Tune on 2013-2016, refit 2000-2019, evaluate exploratory 2020+ OOS."""
+    """Tune within 2000-2016, evaluate 2017-2019 OOS, then test 2020+."""
     settings = config or LightGBMConfig()
     if context.horizon != settings.label_horizon:
         raise ValueError(
@@ -367,6 +383,31 @@ def run_lightgbm_evaluation(
     )
     best_iteration = int(tuning_model.best_iteration_ or settings.n_estimators)
 
+    purged_oos_train_end = _purged_signal_end(
+        panel.dates,
+        settings.oos_start,
+        settings.purge_trading_days,
+    )
+    oos_train_end = min(
+        pd.Timestamp(settings.oos_train_end),
+        purged_oos_train_end,
+    )
+    oos_train_mask = _range_mask(
+        panel,
+        settings.final_train_start,
+        str(oos_train_end.date()),
+    )
+    oos_mask = _range_mask(panel, settings.oos_start, settings.oos_end)
+    if not oos_train_mask.any() or not oos_mask.any():
+        raise ValueError("OOS train or OOS evaluation split has no eligible rows")
+
+    oos_model = _build_model(settings, best_iteration)
+    oos_model.fit(
+        panel.features[oos_train_mask],
+        panel.target_rank[oos_train_mask],
+    )
+    oos_predictions = oos_model.predict(panel.features[oos_mask])
+
     purged_final_train_end = _purged_signal_end(
         panel.dates,
         settings.test_start,
@@ -383,7 +424,7 @@ def run_lightgbm_evaluation(
     )
     test_mask = _range_mask(panel, settings.test_start, settings.test_end)
     if not final_train_mask.any() or not test_mask.any():
-        raise ValueError("final train or test split has no eligible rows")
+        raise ValueError("final train or holdout split has no eligible rows")
 
     final_model = _build_model(settings, best_iteration)
     final_model.fit(
@@ -402,6 +443,15 @@ def run_lightgbm_evaluation(
         settings.tuning_validation_end,
         settings,
     )
+    oos_summary = _summary_for_rows(
+        context,
+        panel,
+        oos_mask,
+        oos_predictions,
+        settings.oos_start,
+        settings.oos_end,
+        settings,
+    )
     test_summary = _summary_for_rows(
         context,
         panel,
@@ -412,8 +462,19 @@ def run_lightgbm_evaluation(
         settings,
     )
 
-    prediction_frame = pd.DataFrame(
+    oos_prediction_frame = pd.DataFrame(
         {
+            "period": "oos",
+            "date": panel.dates.to_numpy()[panel.date_codes[oos_mask]],
+            "permno": panel.assets.to_numpy()[panel.asset_codes[oos_mask]],
+            "prediction": oos_predictions.astype(np.float32),
+            "target_rank": panel.target_rank[oos_mask],
+            "forward_return": panel.target_return[oos_mask],
+        }
+    )
+    holdout_prediction_frame = pd.DataFrame(
+        {
+            "period": "holdout",
             "date": panel.dates.to_numpy()[panel.date_codes[test_mask]],
             "permno": panel.assets.to_numpy()[panel.asset_codes[test_mask]],
             "prediction": test_predictions.astype(np.float32),
@@ -421,14 +482,21 @@ def run_lightgbm_evaluation(
             "forward_return": panel.target_return[test_mask],
         }
     )
+    prediction_frame = pd.concat(
+        [oos_prediction_frame, holdout_prediction_frame],
+        ignore_index=True,
+    )
     result = LightGBMEvaluationResult(
         best_iteration=best_iteration,
         feature_count=len(panel.feature_names),
         train_rows_for_early_stopping=int(train_mask.sum()),
         validation_rows=int(valid_mask.sum()),
+        oos_train_rows=int(oos_train_mask.sum()),
+        oos_rows=int(oos_mask.sum()),
         final_train_rows=int(final_train_mask.sum()),
         test_rows=int(test_mask.sum()),
         tuning_validation_metrics=validation_summary.to_dict(),
+        oos_metrics=oos_summary.to_dict(),
         test_metrics=test_summary.to_dict(),
         config=asdict(settings),
     )

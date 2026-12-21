@@ -130,6 +130,7 @@ def evolve(
     crossover_probability: float = 0.70,
     mutation_probability: float = 0.30,
     constraints: FormulaConstraints | None = None,
+    seed_constraints: FormulaConstraints | None = None,
 ) -> tuple[list[ScoredIndividual], list[dict]]:
     """Evolve formulas; evaluate(formula) returns a finite scalar (higher is better)."""
     if population_size < 2 or generations < 1:
@@ -139,11 +140,12 @@ def evolve(
     if not 0 <= crossover_probability <= 1 or not 0 <= mutation_probability <= 1:
         raise ValueError("variation probabilities must be in [0, 1]")
     limits = constraints or FormulaConstraints()
+    seed_limits = seed_constraints or limits
     rng = random.Random(seed)
     population: list[Individual] = []
     seen: set[str] = set()
     for formula in seed_formulas:
-        if formula not in seen and _valid(formula, limits):
+        if formula not in seen and _valid(formula, seed_limits):
             population.append(Individual(formula))
             seen.add(formula)
     if not population:

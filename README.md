@@ -146,3 +146,33 @@ python scripts/run_abcd_experiment.py `
 - `scripts/`：正式实验入口。
 - `configs/`：正式实验配置。
 - `.opencode/agents/`：Researcher、Factor Builder、Reviewer、Result Analyst 角色配置。
+
+
+
+## Experiment B: Genetic Programming from the 50 Classic Factors
+
+This is one experiment (not separate B1/B2 tracks). It starts from the frozen 50 formulas in `experiment_inputs/A_seed_pool.json`, evolves formulas with AST-level crossover/mutation, evaluates fitness on 2010–2016, and keeps OOS (2017–2019) and the already-inspected Holdout (2020–2026) out of the search objective. Correlation pruning is performed on the fitness period only. The selected pool is also passed through the same downstream LightGBM evaluator used by Experiment A for a comparable model-level result.
+
+### Windows setup and run
+
+1. Keep the five supplied Parquet files in `data\\`: `panel.parquet`, `securities.parquet`, `membership_intervals.parquet`, `spy_benchmark.parquet`, and `precomp_fields.parquet`.
+2. Check out `experiment/b-evolutionary-search`.
+3. In PowerShell, run once:
+
+```powershell
+.\\setup_experiment_b.ps1
+```
+
+4. Run the experiment:
+
+```powershell
+.\\run_experiment_b.ps1
+```
+
+The preflight checks Python 3.11, required Parquet schemas, the 50 seed formulas, and installed dependencies before starting the search. Results are written to `results/exp_b/`, including generation history, candidate/selected formulas, OOS/Holdout factor metrics, LightGBM metrics, and prediction Parquet.
+
+To run only the unit tests:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m pytest -q tests/test_evolution_gp.py
+```

@@ -91,8 +91,8 @@ class LightGBMConfig:
             raise ValueError("oos_train_end must include the tuning period and precede oos_start")
         if pd.Timestamp(self.final_train_start) > pd.Timestamp(self.tuning_train_start):
             raise ValueError("final_train_start cannot be later than tuning_train_start")
-        if pd.Timestamp(self.final_train_end) < pd.Timestamp(self.tuning_validation_end):
-            raise ValueError("final_train_end must include the tuning validation period")
+        if pd.Timestamp(self.final_train_end) < pd.Timestamp(self.oos_end):
+            raise ValueError("final_train_end must include the complete OOS period")
         if pd.Timestamp(self.final_train_end) >= pd.Timestamp(self.test_start):
             raise ValueError("final_train_end must be before test_start")
 
@@ -109,6 +109,7 @@ class FactorFeaturePanel:
     dates: pd.DatetimeIndex
     assets: pd.Index
     feature_names: tuple[str, ...]
+    feature_coverage: dict[str, float]
 
     @property
     def row_count(self) -> int:
@@ -119,6 +120,7 @@ class FactorFeaturePanel:
 class LightGBMEvaluationResult:
     best_iteration: int
     feature_count: int
+    feature_coverage: dict[str, float]
     train_rows_for_early_stopping: int
     validation_rows: int
     oos_train_rows: int
@@ -220,6 +222,10 @@ def build_factor_feature_panel(
         features[:, feature_index] = ranked_values.ravel()[eligible_flat_indices]
         del values, ranked_values
 
+    feature_coverage = {
+        name: float(np.isfinite(features[:, index]).mean())
+        for index, name in enumerate(feature_names)
+    }
     has_feature = np.isfinite(features).any(axis=1)
     if not has_feature.any():
         raise ValueError("no eligible stock-date rows remain after feature/label alignment")
@@ -242,6 +248,7 @@ def build_factor_feature_panel(
         dates=pd.DatetimeIndex(dates),
         assets=assets,
         feature_names=feature_names,
+        feature_coverage=feature_coverage,
     )
 
 
@@ -489,6 +496,7 @@ def run_lightgbm_evaluation(
     result = LightGBMEvaluationResult(
         best_iteration=best_iteration,
         feature_count=len(panel.feature_names),
+        feature_coverage=panel.feature_coverage,
         train_rows_for_early_stopping=int(train_mask.sum()),
         validation_rows=int(valid_mask.sum()),
         oos_train_rows=int(oos_train_mask.sum()),

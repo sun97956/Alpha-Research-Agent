@@ -27,13 +27,15 @@ def _load_seeds(path: Path) -> list[str]:
 
 def _top_quintile_turnover(factor: pd.DataFrame) -> float:
     ranks = factor.rank(axis=1, pct=True)
-    selected = ranks >= 0.80
+    eligible = factor.notna()
+    selected = (ranks >= 0.80) & eligible
     previous = selected.shift(1)
+    previous_eligible = eligible.shift(1)
     daily = []
     for date in selected.index[1:]:
         now = selected.loc[date]
         before = previous.loc[date]
-        valid = now.notna() & before.notna()
+        valid = eligible.loc[date] & previous_eligible.loc[date]
         n_now = int((now & valid).sum())
         n_before = int((before & valid).sum())
         if n_now and n_before:

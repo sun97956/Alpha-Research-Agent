@@ -32,6 +32,12 @@ opencode models
 
 数据文件、因子池、模型输出、Memory 和实验产物保存在本地，不提交到 Git。
 
+## A 组初始因子池来源与兼容性
+
+正式 A 组种子文件为 `experiment_inputs/A_seed_pool.json`，共保留 50 条 G0 初始因子，直接迁移自旧仓库 `Alpha-Mining-Harness/population.json`。旧池的构建口径是：从 158 条经典因子中，按 2000–2009 年样本期的绝对 20 日 Rank IC 排序，并以绝对相关性 0.8 为去重阈值，贪心选出 50 条。
+
+迁移时保留原始公式、因子编号、家族、经济意义、预期方向和原始样本内成绩；文件中的“新引擎兼容性检查”记录了静态检查结果。当前新引擎白名单与 252 日窗口限制下，38 条通过静态兼容性检查；8 条涉及尚未支持的算子，另有 4 条涉及超限窗口。**这不代表 38 条已完成数据回测，也不代表其余 12 条已被删除或修复。** 直接评估这些因子前，应先处理对应兼容性问题。
+
 ## 四个 Researcher 正式研究
 
 四人配置位于 `configs/multi_agent.example.yaml`：Behavioral Reversal、Information Momentum、Liquidity Dynamics、Volatility and Risk Premia。四人按顺序执行，各自使用独立研究 brief 和私有 Memory。

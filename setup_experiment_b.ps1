@@ -7,12 +7,12 @@ if ($LASTEXITCODE -ne 0) {
     throw "Python 3.11 is not installed. Install Python 3.11.x, then rerun this script."
 }
 
-if (-not (Test-Path ".venv\\Scripts\\python.exe")) {
+if (-not (Test-Path ".venv\Scripts\python.exe")) {
     Write-Host "Creating project virtual environment..."
     py -3.11 -m venv .venv
 }
 
-$Python = Join-Path $PSScriptRoot ".venv\\Scripts\\python.exe"
+$Python = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
 Write-Host "Upgrading pip..."
 & $Python -m pip install --upgrade pip
 Write-Host "Installing project and test dependencies..."

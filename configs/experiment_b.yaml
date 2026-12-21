@@ -1,0 +1,58 @@
+# Experiment B: evolutionary factor search
+experiment:
+  id: exp_b
+  name: "Genetic programming from the 50 classic factors"
+  seed: 42
+
+data:
+  directory: ./data
+  seed_pool: ./experiment_inputs/A_seed_pool.json
+  load_end: "2026-09-30"
+  horizon: 20
+  min_cross_section: 30
+  membership: point_in_time
+
+evolution:
+  initial_population: 50
+  population_size: 100
+  generations: 10
+  crossover_probability: 0.70
+  mutation_probability: 0.30
+  elite_count: 10
+  max_operators: 15
+  offspring_max_rolling_window: 252
+  # Four original seed formulas require windows longer than 252 days.
+  # Keep original seed formulas unchanged and permit up to 1260 days for them.
+  seed_max_rolling_window: 1260
+  max_formula_attempts: 20
+
+evaluation:
+  fitness_start: "2010-01-01"
+  fitness_end: "2016-12-31"
+  oos_start: "2017-01-01"
+  oos_end: "2019-12-31"
+  holdout_start: "2020-01-01"
+  holdout_end: "2026-09-30"
+  hac_lags: 20
+  purge_trading_days: 21
+  min_coverage: 0.70
+  max_pairwise_abs_correlation: 0.85
+
+selection:
+  keep_candidates: 50
+  deduplicate_by_abs_correlation: 0.85
+  fitness:
+    rank_ic_weight: 0.40
+    icir_weight: 0.25
+    hac_tstat_weight: 0.20
+    turnover_penalty_weight: 0.10
+    complexity_penalty_weight: 0.05
+
+outputs:
+  directory: ./results/exp_b
+  generation_history: generation_history.csv
+  candidates: candidate_factors.csv
+  selected: selected_factors.csv
+  factor_metrics: factor_metrics.csv
+  correlations: factor_correlations.csv
+  report: experiment_report.md

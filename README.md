@@ -36,7 +36,7 @@ opencode models
 
 正式 A 组种子文件为 `experiment_inputs/A_seed_pool.json`，共保留 50 条 G0 初始因子，直接迁移自旧仓库 `Alpha-Mining-Harness/population.json`。旧池的构建口径是：从 158 条经典因子中，按 2000–2009 年样本期的绝对 20 日 Rank IC 排序，并以绝对相关性 0.8 为去重阈值，贪心选出 50 条。
 
-迁移时保留原始公式、因子编号、家族、经济意义、预期方向和原始样本内成绩；文件中的“新引擎兼容性检查”记录了静态检查结果。当前新引擎白名单与 252 日窗口限制下，38 条通过静态兼容性检查；8 条涉及尚未支持的算子，另有 4 条涉及超限窗口。**这不代表 38 条已完成数据回测，也不代表其余 12 条已被删除或修复。** 直接评估这些因子前，应先处理对应兼容性问题。
+迁移时保留原始公式、因子编号、家族、经济意义、预期方向和原始样本内成绩。当前公式引擎已支持 50 条公式所需的算子；在通用 252 日窗口限制下，46 条静态检查通过，另有 4 条使用更长历史窗口。A 实验入口单独使用 1260 日窗口上限，使 50 条原始公式均可进入计算，不修改公式，也不改变其他研究流程的通用 252 日限制。**静态校验通过不代表因子已在真实数据上计算成功。**
 
 ## 四个 Researcher 正式研究
 
@@ -65,6 +65,24 @@ python scripts/run_multi_agent_round.py `
 ```
 
 将 `provider/model` 替换成 `opencode models` 中可用的模型 ID。模型调用会产生 API 使用量和费用。
+
+## A 组：经典因子 + LightGBM 基准实验
+
+A 组将固定的 50 条经典因子作为特征输入 LightGBM 回归模型，预测未来 20 个交易日的横截面收益排名。信号在当日收盘后形成，标签为 `close(t+21) / close(t+1) - 1`。
+
+```powershell
+python scripts/run_lightgbm_evaluation.py --data-dir .\data --factor-pool .\experiment_inputs\A_seed_pool.json --load-end 2026-09-30 --horizon 20 --max-rolling-window 1260 --output-json results\A_lightgbm_metrics.json --output-predictions results\A_lightgbm_predictions.parquet
+```
+
+运行前需安装项目依赖（`py -3.11 -m pip install -e .`），并确保本地数据目录包含公式引擎所需的 Parquet 文件。脚本会检查因子池是否恰好包含 50 条因子；因子计算若发生运行时错误，会明确报错，不会静默删除因子。
+
+时间流程：
+- 2000–2012：模型初始训练。
+- 2013–2016：仅用于 early stopping / 迭代次数选择（仍属于 IS）。
+- 2000–2016：使用选定迭代次数重新训练，评价 2017–2019 OOS。
+- 2000–2019：重新训练，评价 2020–2026 Holdout / exploratory OOS。
+
+训练与后续区间之间采用 21 个交易日 purge。2020–2026 数据此前已在其他研究中查看，因此不是严格意义上的全新盲测。输出 JSON 包含各阶段指标和 50 个因子的特征覆盖率；Parquet 保存 OOS 与 Holdout 的逐股票预测记录。该入口目前负责预测与 Rank IC/HAC 评价，交易成本后的组合回测仍需后续补齐。
 
 ## 单 Agent 研究
 
@@ -113,11 +131,12 @@ python scripts/run_abcd_experiment.py `
 
 ## 研究时间边界
 
-- 2000–2015：因子研究，信号日期截至 2015-11-30。
-- 2017–2019：共同因子验证与冻结。
-- 2000–2012 / 2013–2016：LightGBM 迭代次数训练与验证。
+- 2000–2015：早期因子研究，信号日期截至 2015-11-30。
+- 2017–2019：因子池共同验证；在 A 组 LightGBM 协议中也作为独立 OOS 评价区间。
+- 2000–2012 / 2013–2016：LightGBM 迭代次数训练与验证（IS 内部划分）。
+- 2000–2016：A 组 OOS 模型训练；2017–2019：OOS 评价。
 - 2000–2019：最终 LightGBM 训练。
-- 2020–2026-08-31：探索性样本外评估。
+- 2020–2026-08-31：Holdout / exploratory OOS 评价。
 
 20 个交易日标签为 `close(t+21) / close(t+1) - 1`，数据切分采用 21 个交易日 purge。2020–2026 的结果此前已被查看，只能作为探索性 OOS 结果，不是盲测。
 

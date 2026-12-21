@@ -32,19 +32,15 @@ class AExperimentProtocolTests(unittest.TestCase):
             max_operators=15,
             max_rolling_window=1260,
         )
-        rejected = {
-            factor.factor_id: validate_formula(
+        rejected = {}
+        for factor in factors:
+            validation = validate_formula(
                 factor.formula,
                 constraints=a_constraints,
                 allow_static_sector=False,
-            ).reasons
-            for factor in factors
-            if not validate_formula(
-                factor.formula,
-                constraints=a_constraints,
-                allow_static_sector=False,
-            ).accepted
-        }
+            )
+            if not validation.accepted:
+                rejected[factor.factor_id] = validation.reasons
         self.assertEqual(rejected, {})
 
     def test_general_252_window_default_is_not_changed(self) -> None:

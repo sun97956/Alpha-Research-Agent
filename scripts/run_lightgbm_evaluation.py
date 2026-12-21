@@ -12,6 +12,7 @@ from alpha_research.evaluation.lightgbm import (
     save_lightgbm_result,
 )
 from alpha_research.factor.catalog import load_seed_catalog
+from alpha_research.factor.validation import FormulaConstraints
 
 
 def parse_args() -> argparse.Namespace:
@@ -30,6 +31,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--tuning-train-end", default="2012-11-30")
     parser.add_argument("--tuning-validation-start", default="2013-01-02")
     parser.add_argument("--tuning-validation-end", default="2016-11-30")
+    parser.add_argument("--oos-train-end", default="2016-11-30")
+    parser.add_argument("--oos-start", default="2017-01-03")
+    parser.add_argument("--oos-end", default="2019-11-29")
     parser.add_argument("--final-train-start", default="2000-01-03")
     parser.add_argument("--final-train-end", default="2019-11-29")
     parser.add_argument("--test-start", default="2020-01-02")
@@ -42,6 +46,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--min-cross-section", type=int, default=30)
     parser.add_argument("--hac-lags", type=int, default=20)
     parser.add_argument("--purge-trading-days", type=int, default=21)
+    parser.add_argument(
+        "--max-rolling-window",
+        type=int,
+        default=1260,
+        help="A-experiment formula validation limit; preserves all 50 frozen seed formulas.",
+    )
     parser.add_argument("--random-state", type=int, default=42)
     parser.add_argument("--n-jobs", type=int, default=-1)
     parser.add_argument("--output-json", default="results/lightgbm_metrics.json")
@@ -65,6 +75,10 @@ def main() -> int:
     )
     if not factors:
         raise ValueError("factor pool contains no factors")
+    if len(factors) != 50:
+        raise ValueError(
+            f"A experiment expects the frozen 50-factor seed pool, got {len(factors)}"
+        )
     formulas = {factor.factor_id: factor.formula for factor in factors}
 
     context = load_evaluation_context(
@@ -78,6 +92,9 @@ def main() -> int:
         tuning_train_end=args.tuning_train_end,
         tuning_validation_start=args.tuning_validation_start,
         tuning_validation_end=args.tuning_validation_end,
+        oos_train_end=args.oos_train_end,
+        oos_start=args.oos_start,
+        oos_end=args.oos_end,
         final_train_start=args.final_train_start,
         final_train_end=args.final_train_end,
         test_start=args.test_start,
@@ -94,10 +111,15 @@ def main() -> int:
         n_jobs=args.n_jobs,
         purge_trading_days=args.purge_trading_days,
     )
+    constraints = FormulaConstraints(
+        max_operators=15,
+        max_rolling_window=args.max_rolling_window,
+    )
     result, predictions = run_lightgbm_evaluation(
         context=context,
         factor_formulas=formulas,
         config=config,
+        constraints=constraints,
     )
     json_path, parquet_path = save_lightgbm_result(
         result,
@@ -110,7 +132,9 @@ def main() -> int:
             {
                 "factor_count": len(factors),
                 "best_iteration": result.best_iteration,
-                "test_metrics": result.test_metrics,
+                "feature_count": result.feature_count,
+                "oos_metrics": result.oos_metrics,
+                "holdout_metrics": result.test_metrics,
                 "metrics_path": str(json_path.resolve()),
                 "predictions_path": str(parquet_path.resolve()),
             },

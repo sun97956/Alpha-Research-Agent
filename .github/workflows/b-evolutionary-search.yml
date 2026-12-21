@@ -7,8 +7,10 @@ on:
     paths:
       - "src/alpha_research/evolution/**"
       - "src/alpha_research/factor/**"
-      - "scripts/run_evolution_experiment.py"
+      - "scripts/**"
       - "tests/test_evolution_gp.py"
+      - "setup_experiment_b.ps1"
+      - "run_experiment_b.ps1"
       - "configs/experiment_b.yaml"
       - ".github/workflows/b-evolutionary-search.yml"
 
@@ -26,5 +28,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e .
           pip install pytest
+      - name: Compile project and experiment scripts
+        run: python -m compileall -q src scripts
       - name: Run experiment B unit tests
         run: pytest -q tests/test_evolution_gp.py

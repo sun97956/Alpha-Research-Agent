@@ -26,3 +26,13 @@ jobs:
         run: python -m compileall -q src scripts tests
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
+      - name: Package source for reproducible local execution
+        run: |
+          zip -qr alpha-research-agent-source.zip . \
+            -x ".git/*" "**/__pycache__/*" "*.pyc"
+      - name: Upload source artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpha-research-agent-source
+          path: alpha-research-agent-source.zip
+          retention-days: 3

@@ -24,9 +24,9 @@ from alpha_research.factor.validation import FormulaConstraints, validate_formul
 @dataclass(frozen=True)
 class LightGBMConfig:
     tuning_train_start: str = "2000-01-03"
-    tuning_train_end: str = "2012-11-30"
-    tuning_validation_start: str = "2013-01-02"
-    tuning_validation_end: str = "2016-11-30"
+    tuning_train_end: str = "2015-11-30"
+    tuning_validation_start: str = "2016-01-04"
+    tuning_validation_end: str = "2019-11-29"
     final_train_start: str = "2000-01-03"
     final_train_end: str = "2019-11-29"
     test_start: str = "2020-01-02"
@@ -311,7 +311,7 @@ def run_lightgbm_evaluation(
     config: LightGBMConfig | None = None,
     constraints: FormulaConstraints | None = None,
 ) -> tuple[LightGBMEvaluationResult, pd.DataFrame]:
-    """Tune on 2013-2016, refit 2000-2019, evaluate exploratory 2020+ OOS."""
+    """Tune on 2016-2019, refit on 2000-2019, evaluate exploratory 2020+ OOS."""
     settings = config or LightGBMConfig()
     if context.horizon != settings.label_horizon:
         raise ValueError(

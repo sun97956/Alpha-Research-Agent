@@ -28,7 +28,7 @@ LLM 负责研究假设、公式候选和研究解释；Python 负责公式安全
 py -3.11 -m pip install -e .
 opencode auth list
 opencode models
-python scripts/check_experiment_environment.py --data-dir .\\data --seed-pool .\\experiment_inputs\\A_seed_pool.json
+python scripts/check_experiment_environment.py --data-dir .\data --seed-pool .\experiment_inputs\\A_seed_pool.json
 ```
 
 预检脚本只检查 Python/依赖、四个 Parquet 文件是否存在且可读取元数据、种子因子池是否有效，以及 OpenCode 是否可调用；它不会启动 LLM 研究，也不会把数据加载进内存。数据文件、因子池、模型输出、Memory 和实验产物保存在本地，不提交到 Git。

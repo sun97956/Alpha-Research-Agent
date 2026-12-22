@@ -9,8 +9,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pyarrow.parquet as pq
-
 from alpha_research.factor.catalog import load_seed_catalog
 
 
@@ -52,11 +50,19 @@ def main() -> int:
         except importlib.metadata.PackageNotFoundError:
             failures.append(f"Missing Python package: {package}")
 
+    try:
+        import pyarrow.parquet as pq
+    except ImportError:
+        pq = None
+        failures.append("Missing Python package: pyarrow")
+
     data_dir = Path(args.data_dir).expanduser()
     for filename in REQUIRED_DATA_FILES:
         path = data_dir / filename
         if not path.is_file():
             failures.append(f"Missing data file: {path}")
+            continue
+        if pq is None:
             continue
         try:
             metadata = pq.read_metadata(path)

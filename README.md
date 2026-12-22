@@ -67,7 +67,19 @@ python scripts/run_multi_agent_round.py `
 
 将 `provider/model` 替换成 `opencode models` 中可用的模型 ID。模型调用会产生 API 使用量和费用。
 
-## 单 Agent 研究
+## C：单 Agent 因子种群研究
+
+C 实验由一个统一的 `single-researcher` Agent 负责整个研究过程。它不是每个因子配一个 Agent，也不是四个不同角色各自独立决策。研究假设、因子构造、公式自审/修改和结果解释由同一个 Agent 身份在不同研究阶段完成；Python 只负责公式校验、数值计算、统计评估和生命周期记录。
+
+初始种群是 A 实验的 50 个 G0 因子。Agent 读取整个种群目录，识别因子家族与研究空白，但不要求逐个改写 50 个因子。每轮可以：
+- 保留原有因子；
+- 基于一个或多个父因子提出有经济机制的新变体；
+- 提出有明确机制的新因子；
+- 根据实证结果建议后续研究方向。
+
+所有新因子都通过 `parent_factor_ids` 保留来源。原始 50 个因子的 ID 和公式不会被覆盖或静默删除。每轮结果先导出为待审核候选池；经共同验证和生命周期规则处理后，再把合格种群作为下一轮输入。这样种群可以逐轮演化，同时保留完整 lineage，避免 Agent 因单轮噪声直接淘汰原始因子。
+
+单轮启动示例：
 
 ```powershell
 python scripts/run_single_agent_round.py `
@@ -81,8 +93,23 @@ python scripts/run_single_agent_round.py `
   --end-date 2015-11-30 `
   --horizon 20 `
   --model provider/model `
+  --artifact-root experiments/C `
+  --memory-root memory/C `
+  --lifecycle-root lifecycles/C `
   --round-id C-research-001
 ```
+
+将 `provider/model` 替换成 `opencode models` 中可用的模型 ID。模型调用会产生 API 使用量和费用。该入口每次运行一轮；下一轮将上一轮经审核、验证后的种群文件通过 `--seed-pool` 输入，不会自动覆盖 G0 种子池。
+
+单轮结束后，将已通过 Reviewer 且完成 Python 评估的候选导出为待审核种群文件：
+
+```powershell
+python scripts/export_round_candidates.py `
+  --ledger experiments\C\C-research-001\ledger.jsonl `
+  --output experiment_inputs\C_round_001_candidates.json
+```
+
+候选导出不等于自动晋级。需要先执行既定的 2017–2019 共同验证与生命周期筛选，再决定哪些候选进入下一轮种群。保留原始 G0 文件作为不可变基线。
 
 ## A/B/C/D 统一比较
 

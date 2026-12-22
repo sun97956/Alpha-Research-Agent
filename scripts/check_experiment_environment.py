@@ -40,6 +40,12 @@ def main() -> int:
 
     failures: list[str] = []
     print(f"Python: {sys.version.split()[0]}")
+
+    agent_profile = Path(".opencode/agents/single-researcher.md")
+    if not agent_profile.is_file():
+        failures.append(f"Missing C experiment agent profile: {agent_profile.resolve()}")
+    else:
+        print(f"[OK] Single-agent profile: {agent_profile.resolve()}")
     if sys.version_info[:2] != (3, 11):
         failures.append("Project requires Python 3.11.x.")
 

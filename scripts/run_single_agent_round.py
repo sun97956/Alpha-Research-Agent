@@ -25,6 +25,9 @@ from alpha_research.factor.validation import FormulaConstraints
 from alpha_research.memory import MemoryStore
 
 
+SINGLE_AGENT_PROFILE = "single-researcher"
+
+
 def _write_json_atomic(path: Path, payload: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
@@ -187,17 +190,20 @@ def main() -> int:
         researcher=OpenCodeResearcher(
             cli=cli,
             max_hypotheses=args.max_hypotheses,
+            agent=SINGLE_AGENT_PROFILE,
             seed_factors=seed_factors,
         ),
         factor_builder=OpenCodeFactorBuilder(
             cli=cli,
+            agent=SINGLE_AGENT_PROFILE,
             max_candidates_per_hypothesis=args.candidates_per_hypothesis,
             seed_factors=seed_factors,
         ),
-        reviewer=OpenCodeReviewer(cli),
+        reviewer=OpenCodeReviewer(cli, agent=SINGLE_AGENT_PROFILE),
         evaluator=evaluator,
         analyst=OpenCodeResultAnalyst(
             cli,
+            agent=SINGLE_AGENT_PROFILE,
             default_visibility="shared" if args.share_analyst_memory else "private",
         ),
         memory_store=memory_store,

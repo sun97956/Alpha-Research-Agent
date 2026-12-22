@@ -39,7 +39,7 @@ C 只使用一个 `single-researcher` Agent 身份。它在不同阶段完成假
 py -3.11 -m pip install -e .
 opencode auth list
 opencode models
-python scripts/check_experiment_environment.py --data-dir .\\data --seed-pool .\\experiment_inputs\\A_seed_pool.json
+python scripts/check_experiment_environment.py --data-dir .\data --seed-pool .\experiment_inputs\A_seed_pool.json
 ```
 
 预检只检查环境、数据文件元数据、种子池和 OpenCode 可用性，不会启动研究或计算整套因子。
@@ -48,8 +48,8 @@ python scripts/check_experiment_environment.py --data-dir .\\data --seed-pool .\
 
 ```powershell
 python scripts/run_single_agent_round.py `
-  --data-dir .\\data `
-  --seed-pool .\\experiment_inputs\\A_seed_pool.json `
+  --data-dir .\data `
+  --seed-pool .\experiment_inputs\A_seed_pool.json `
   --question "Does temporary selling pressure predict short-term reversal?" `
   --scope "reversal conditioned on abnormal selling" `
   --load-end 2015-12-31 `
@@ -70,8 +70,8 @@ python scripts/run_single_agent_round.py `
 
 ```powershell
 python scripts/export_round_candidates.py `
-  --ledger experiments\\C\\C-research-001\\ledger.jsonl `
-  --output experiment_inputs\\C_round_001_candidates.json
+  --ledger experiments\C\C-research-001\ledger.jsonl `
+  --output experiment_inputs\C_round_001_candidates.json
 ```
 
 候选导出不代表晋级。完成 2017–2019 共同验证和生命周期筛选后，才决定下一轮种群。
